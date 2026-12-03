@@ -15,78 +15,19 @@ import {
   AlertCircle,
   CheckSquare,
   Square,
-  Users,
   Building2,
   Sparkles,
-  Home,
   X,
   Copy,
   Check,
 } from 'lucide-react';
 
-export type RoleTab = 'PENGHUNI' | 'FASIL' | 'ADMIN';
-
-interface RoleConfig {
-  id: RoleTab;
-  tabLabel: string;
-  roleTitle: string;
-  portalBadge: string;
-  description: string;
-  icon: typeof Home;
-  emailPlaceholder: string;
-  defaultEmail: string;
-  defaultPassword: string;
-  submitLabel: string;
-}
-
-const ROLES: RoleConfig[] = [
-  {
-    id: 'PENGHUNI',
-    tabLabel: 'Penghuni',
-    roleTitle: 'Warga Asrama',
-    portalBadge: 'Portal Mahasiswa',
-    description: 'Catat presensi harian Subuh & Malam serta ajukan perizinan asrama dengan mudah dan cepat.',
-    icon: Home,
-    emailPlaceholder: 'penghuni@unand.ac.id',
-    defaultEmail: 'penghuni@unand.ac.id',
-    defaultPassword: '123456',
-    submitLabel: 'Masuk sebagai Penghuni',
-  },
-  {
-    id: 'FASIL',
-    tabLabel: 'Fasilitator',
-    roleTitle: 'Fasilitator Pembina',
-    portalBadge: 'Portal Pembina',
-    description: 'Pantau kehadiran warga binaan dan verifikasi permohonan izin asrama secara real-time.',
-    icon: Users,
-    emailPlaceholder: 'fasil@unand.ac.id',
-    defaultEmail: 'fasil@unand.ac.id',
-    defaultPassword: '123456',
-    submitLabel: 'Masuk sebagai Fasilitator',
-  },
-  {
-    id: 'ADMIN',
-    tabLabel: 'Admin',
-    roleTitle: 'Administrator Utama',
-    portalBadge: 'Panel Tata Kelola',
-    description: 'Pusat kendali operasional hunian, geofencing GPS, dan audit integritas sistem asrama.',
-    icon: Shield,
-    emailPlaceholder: 'admin@unand.ac.id',
-    defaultEmail: 'admin@unand.ac.id',
-    defaultPassword: '123456',
-    submitLabel: 'Masuk sebagai Admin',
-  },
-];
-
 export default function LoginPage() {
   const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
 
-  const [activeRole, setActiveRole] = useState<RoleTab>('PENGHUNI');
-  const [slideDirection, setSlideDirection] = useState<'left' | 'right'>('right');
-
-  const [identifier, setIdentifier] = useState('penghuni@unand.ac.id');
-  const [password, setPassword] = useState('123456');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -95,29 +36,6 @@ export default function LoginPage() {
   const [showHelpPopover, setShowHelpPopover] = useState(false);
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
-
-  const currentRole = ROLES.find((r) => r.id === activeRole) || ROLES[0];
-  const roleIndex = ROLES.findIndex((r) => r.id === activeRole);
-
-  const handleRoleSelect = (newRole: RoleTab) => {
-    if (newRole === activeRole) return;
-    const currentIndex = ROLES.findIndex((r) => r.id === activeRole);
-    const targetIndex = ROLES.findIndex((r) => r.id === newRole);
-    setSlideDirection(targetIndex > currentIndex ? 'left' : 'right');
-    setActiveRole(newRole);
-
-    const targetConfig = ROLES[targetIndex];
-    if (targetConfig) {
-      setIdentifier(targetConfig.defaultEmail);
-      setPassword(targetConfig.defaultPassword);
-    }
-  };
-
-  const handleFillDemo = () => {
-    setIdentifier(currentRole.defaultEmail);
-    setPassword(currentRole.defaultPassword);
-    setError('');
-  };
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText('asrama@unand.ac.id');
@@ -183,8 +101,6 @@ export default function LoginPage() {
     }
   };
 
-  const RoleIcon = currentRole.icon;
-
   return (
     <div className="glass-login-page">
       {/* Ambient Glowing Orbs */}
@@ -196,7 +112,7 @@ export default function LoginPage() {
       {/* Main Split-Screen Card */}
       <div className="glass-split-card">
         {/* ========================================================
-            PANEL KIRI (45% lebar) — Visual Identitas & Peran Dinamis
+            PANEL KIRI (45% lebar) — Identitas Sistem Terpadu
            ======================================================== */}
         <div className="glass-left-panel">
           {/* Top Brand Identity */}
@@ -210,36 +126,23 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Center Dynamic Role Showcase with Horizontal Slide Motion */}
-          <div
-            key={activeRole}
-            className={`glass-role-showcase ${
-              slideDirection === 'left' ? 'slide-in-right' : 'slide-in-left'
-            }`}
-          >
+          {/* Center Unified Portal Showcase */}
+          <div className="glass-role-showcase">
             <div className="glass-icon-wrapper">
-              <RoleIcon size={38} className="text-emerald-400" strokeWidth={1.8} />
+              <Shield size={38} className="text-emerald-400" strokeWidth={1.8} />
             </div>
             <div className="glass-role-badge-pill">
               <Sparkles size={12} />
-              <span>{currentRole.portalBadge}</span>
+              <span>Portal Presensi Terpadu</span>
             </div>
-            <h2 className="glass-role-title">{currentRole.roleTitle}</h2>
-            <p className="glass-role-desc">{currentRole.description}</p>
+            <h2 className="glass-role-title">Asrama Mahasiswa UNAND</h2>
+            <p className="glass-role-desc">
+              Masuk dengan akun civitas akademika Anda. Hak akses dan dashboard diarahkan otomatis oleh server sesuai peran akun.
+            </p>
           </div>
 
-          {/* Bottom Pagination Dots */}
-          <div className="glass-pagination-dots">
-            {ROLES.map((role) => (
-              <button
-                key={role.id}
-                type="button"
-                onClick={() => handleRoleSelect(role.id)}
-                className={`pagination-dot ${role.id === activeRole ? 'active' : 'inactive'}`}
-                title={`Pilih peran ${role.tabLabel}`}
-                aria-label={`Slide ke ${role.tabLabel}`}
-              />
-            ))}
+          <div className="text-[11px] text-emerald-200/70 text-center">
+            Autentikasi Terenkripsi • JWT &amp; RBAC
           </div>
         </div>
 
@@ -291,26 +194,6 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Sliding Role Switcher */}
-          <div className="sliding-role-container">
-            <div
-              className="sliding-pill-indicator"
-              style={{
-                transform: `translateX(${roleIndex * 100}%)`,
-              }}
-            />
-            {ROLES.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => handleRoleSelect(r.id)}
-                className={`sliding-role-tab ${activeRole === r.id ? 'active' : ''}`}
-              >
-                {r.tabLabel}
-              </button>
-            ))}
-          </div>
-
           {/* Error Message */}
           {error && (
             <div className="glass-error-banner">
@@ -324,7 +207,7 @@ export default function LoginPage() {
             {/* Email Field */}
             <div className="glass-input-group">
               <label htmlFor="login-email" className="glass-field-label">
-                Alamat Email / Akun
+                Email atau NIM
               </label>
               <div className="glass-input-wrapper">
                 <Mail size={16} className="glass-input-icon" />
@@ -333,7 +216,7 @@ export default function LoginPage() {
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder={currentRole.emailPlaceholder}
+                  placeholder="nama@unand.ac.id atau NIM"
                   className="glass-text-input"
                   disabled={isLoading}
                   autoComplete="username"
@@ -380,7 +263,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Remember Me & Demo Fill */}
+            {/* Remember Me */}
             <div className="glass-actions-row">
               <button
                 type="button"
@@ -393,16 +276,6 @@ export default function LoginPage() {
                   <Square size={17} className="text-slate-400" />
                 )}
                 <span>Ingat sesi</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleFillDemo}
-                className="btn-fill-demo"
-                title="Isi kredensial akun demo untuk peran ini"
-              >
-                <Sparkles size={13} />
-                <span>Isi Akun Demo</span>
               </button>
             </div>
 
@@ -419,7 +292,7 @@ export default function LoginPage() {
                 </>
               ) : (
                 <>
-                  <span>{currentRole.submitLabel}</span>
+                  <span>Masuk ke Sistem</span>
                   <ArrowRight size={18} />
                 </>
               )}

@@ -3,7 +3,7 @@ import { useAuth } from '../../hooks/useAuth';
 import {
   LayoutDashboard, ClipboardCheck, History, FileText, FileClock,
   UserCircle, LogOut, Users, DoorOpen, Settings,
-  ScrollText, Menu, X, ChevronLeft
+  ScrollText, Menu, X, ChevronLeft, FlaskConical
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -27,6 +27,7 @@ const fasilNav: NavItem[] = [
   { label: 'Data Penghuni', path: '/fasil/penghuni', icon: <Users size={18} /> },
   { label: 'Monitoring Presensi', path: '/fasil/presensi', icon: <ClipboardCheck size={18} /> },
   { label: 'Riwayat Presensi', path: '/fasil/riwayat-presensi', icon: <History size={18} /> },
+  { label: 'Simulasi Demo', path: '/fasil/demo-presensi', icon: <FlaskConical size={18} /> },
   { label: 'Persetujuan Izin', path: '/fasil/pengajuan-izin', icon: <FileText size={18} /> },
   { label: 'Profil Saya', path: '/fasil/profil', icon: <UserCircle size={18} /> },
 ];
@@ -38,6 +39,7 @@ const adminNav: NavItem[] = [
   { label: 'Kamar Asrama', path: '/admin/kamar', icon: <DoorOpen size={18} /> },
   { label: 'Data Presensi', path: '/admin/presensi', icon: <ClipboardCheck size={18} /> },
   { label: 'Persetujuan Izin', path: '/admin/pengajuan-izin', icon: <FileText size={18} /> },
+  { label: 'Demo Mode', path: '/admin/demo-mode', icon: <FlaskConical size={18} /> },
   { label: 'Pengaturan Sistem', path: '/admin/pengaturan', icon: <Settings size={18} /> },
   { label: 'Audit Trail & Log', path: '/admin/audit-log', icon: <ScrollText size={18} /> },
   { label: 'Profil Saya', path: '/admin/profil', icon: <UserCircle size={18} /> },

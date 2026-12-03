@@ -9,6 +9,7 @@ import { ConfigModule } from '@nestjs/config';
   imports: [PrismaModule, ConfigModule],
   providers: [PresensiService],
   controllers: [PresensiController],
+  exports: [PresensiService],
 })
 export class PresensiModule {}
 

@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react';
-import { History, Sun, Moon, Filter, Search, Download, ChevronLeft, ChevronRight, Camera, X } from 'lucide-react';
+import { History, Sun, Moon, Filter, Search, Download, ChevronLeft, ChevronRight, Camera, X, ShieldCheck, FlaskConical } from 'lucide-react';
 import api from '../../lib/api';
 import { formatDate, formatTime, getStatusPresensiLabel } from '../../lib/utils';
 import type { Presensi, PaginatedResponse } from '../../types';
 import './RiwayatPresensiPage.css';
 
 export default function RiwayatPresensiPage() {
+  const [viewMode, setViewMode] = useState<'OFFICIAL' | 'DEMO'>('OFFICIAL');
   const [data, setData] = useState<Presensi[]>([]);
   const [meta, setMeta] = useState({ total: 0, page: 1, limit: 10, totalPages: 0 });
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ tanggalMulai: '', tanggalSelesai: '', jenisPresensi: '' });
-  const [selectedItem, setSelectedItem] = useState<Presensi | null>(null);
+  const [selectedItem, setSelectedItem] = useState<(Presensi & { isDemo?: boolean; simulatedTime?: string; lokasi?: string }) | null>(null);
 
   useEffect(() => {
     loadData();
-  }, [meta.page, filters]);
+  }, [meta.page, filters, viewMode]);
 
   const loadData = async () => {
     setLoading(true);
@@ -24,7 +25,8 @@ export default function RiwayatPresensiPage() {
       if (filters.tanggalSelesai) params.tanggalSelesai = filters.tanggalSelesai;
       if (filters.jenisPresensi) params.jenisPresensi = filters.jenisPresensi;
 
-      const res = await api.get<PaginatedResponse<Presensi>>('/attendance/me', { params });
+      const endpoint = viewMode === 'DEMO' ? '/demo/my-history' : '/attendance/me';
+      const res = await api.get<PaginatedResponse<Presensi>>(endpoint, { params });
       setData(res.data.data);
       setMeta(res.data.meta);
     } catch (err) {
@@ -53,6 +55,47 @@ export default function RiwayatPresensiPage() {
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Mode Switcher Tabs: Resmi vs Demo */}
+      <div className="flex flex-wrap items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-2xs">
+        <button
+          type="button"
+          onClick={() => {
+            setViewMode('OFFICIAL');
+            setMeta((m) => ({ ...m, page: 1 }));
+          }}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            viewMode === 'OFFICIAL'
+              ? 'bg-emerald-700 text-white shadow-xs'
+              : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <ShieldCheck size={14} />
+          <span>Riwayat Presensi Resmi</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setViewMode('DEMO');
+            setMeta((m) => ({ ...m, page: 1 }));
+          }}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            viewMode === 'DEMO'
+              ? 'bg-indigo-700 text-white shadow-xs'
+              : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <FlaskConical size={14} />
+          <span>Riwayat Simulasi Demo</span>
+        </button>
+
+        <span className="ml-auto text-[11px] text-slate-500 px-2 hidden md:inline">
+          {viewMode === 'OFFICIAL'
+            ? 'Menampilkan riwayat kehadiran operasional resmi.'
+            : 'Menampilkan hasil simulasi Demo Mode pribadi (tidak memengaruhi kehadiran resmi).'}
+        </span>
       </div>
 
       {/* Filter Bar */}
@@ -186,10 +229,17 @@ export default function RiwayatPresensiPage() {
                             <Moon size={13} style={{ color: '#6366f1' }} />
                           )}
                           {item.jenisPresensi === 'SUBUH' ? 'Subuh' : 'Malam'}
+                          {viewMode === 'DEMO' && (
+                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9.5px] font-bold">
+                              DEMO
+                            </span>
+                          )}
                         </span>
                       </td>
                       <td style={{ fontFamily: 'monospace', fontSize: 11.5 }}>
-                        {formatTime(item.waktu)} WIB
+                        {viewMode === 'DEMO' && (item as any).simulatedTime
+                          ? `${(item as any).simulatedTime} WIB (Simulasi)`
+                          : `${formatTime(item.waktu)} WIB`}
                       </td>
                       <td style={{ fontSize: 11, fontWeight: 500 }}>
                         {distance !== undefined && distance !== null ? (

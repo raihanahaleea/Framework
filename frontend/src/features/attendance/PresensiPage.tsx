@@ -2,13 +2,14 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   MapPin, Sun, Moon, CheckCircle2, Loader2, Clock,
   RefreshCw, Shield, Wifi, Building2, Camera, RotateCcw,
-  AlertTriangle, Navigation, Check
+  AlertTriangle, Navigation, Check, FlaskConical
 } from 'lucide-react';
 import api from '../../lib/api';
 import { getWIBTime, formatDate } from '../../lib/utils';
 import { useAuth } from '../../hooks/useAuth';
 import { toast } from 'sonner';
-import type { TodayAttendance, JenisPresensi } from '../../types';
+import DemoPresensiPanel from '../demo/DemoPresensiPanel';
+import type { TodayAttendance, JenisPresensi, DemoStatusResponse } from '../../types';
 import './PresensiPage.css';
 
 // Haversine formula to compute geodesic distance in meters between two coordinates
@@ -42,6 +43,8 @@ export default function PresensiPage() {
   const { user } = useAuth();
   const [currentTime, setCurrentTime] = useState(getWIBTime());
   const [todayData, setTodayData] = useState<TodayAttendance | null>(null);
+  const [demoStatus, setDemoStatus] = useState<DemoStatusResponse | null>(null);
+  const [useDemoView, setUseDemoView] = useState(true);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -273,12 +276,23 @@ export default function PresensiPage() {
     }
   }, [selectedSession, targetLat, targetLng, maxRadiusMeters, maxAccuracyMeters, coords, evaluateLocation]);
 
+  // Load Demo Mode status from backend (single source of truth)
+  const loadDemoStatus = useCallback(async () => {
+    try {
+      const res = await api.get<DemoStatusResponse>('/demo/status');
+      setDemoStatus(res.data);
+    } catch {
+      setDemoStatus(null);
+    }
+  }, []);
+
   // Initial load
   useEffect(() => {
     loadGeofenceConfig();
     loadTodayAttendance();
+    loadDemoStatus();
     requestLocation();
-  }, [loadGeofenceConfig, loadTodayAttendance, requestLocation]);
+  }, [loadGeofenceConfig, loadTodayAttendance, loadDemoStatus, requestLocation]);
 
   // Check if session is already done today
   const subuhDone = !!todayData?.subuh;
@@ -491,6 +505,43 @@ export default function PresensiPage() {
     );
   }
 
+  const isDemoAvailable = Boolean(demoStatus?.isActive && demoStatus?.hasPermission && demoStatus?.session);
+
+  if (isDemoAvailable && useDemoView && demoStatus) {
+    return (
+      <div className="presensi-page animate-fade-in">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-indigo-200 shadow-2xs">
+          <div className="flex items-center gap-2 text-xs font-bold text-indigo-800 px-2">
+            <FlaskConical size={15} />
+            <span>Pilih Lingkungan Presensi:</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                stopCamera();
+                setUseDemoView(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+            >
+              <FlaskConical size={13} />
+              <span>Simulasi Demo Mode</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setUseDemoView(false)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+            >
+              <Shield size={13} />
+              <span>Presensi Operasional Resmi</span>
+            </button>
+          </div>
+        </div>
+        <DemoPresensiPanel demoStatus={demoStatus} onRefreshStatus={loadDemoStatus} />
+      </div>
+    );
+  }
+
   const isLocationValid = gpsStatus === 'VALID';
   const canSubmit =
     isLocationValid &&
@@ -501,6 +552,25 @@ export default function PresensiPage() {
 
   return (
     <div className="presensi-page animate-fade-in">
+      {isDemoAvailable && (
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-indigo-50 p-2.5 rounded-xl border border-indigo-200">
+          <div className="flex items-center gap-2 text-xs font-semibold text-indigo-900 px-2">
+            <FlaskConical size={15} className="text-indigo-700" />
+            <span>Demo Mode sedang aktif di sistem! Anda sedang melihat mode Operasional Resmi.</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              stopCamera();
+              setUseDemoView(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold cursor-pointer"
+          >
+            <FlaskConical size={13} />
+            <span>Buka Simulasi Demo Mode</span>
+          </button>
+        </div>
+      )}
       {/* Hidden canvas used for capturing photo */}
       <canvas ref={canvasRef} style={{ display: 'none' }} />
 

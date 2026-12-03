@@ -39,9 +39,13 @@ model User {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
-  kamar       Kamar?     @relation(fields: [nomor_kamar], references: [no_kamar])
-  presensi    Presensi[]
-  gedung      Gedung[]
+  kamar              Kamar?        @relation(fields: [nomor_kamar], references: [no_kamar])
+  presensi           Presensi[]
+  gedung             Gedung[]
+  demoActivated      DemoSession[] @relation("DemoActivatedBy")
+  demoDeactivated    DemoSession[] @relation("DemoDeactivatedBy")
+  demoAttempts       DemoAttempt[]
+  auditLogs          AuditLog[]
 }
 
 model Gedung {
@@ -67,18 +71,92 @@ model Kamar {
 }
 
 model Presensi {
-  id          String         @id @default(uuid())
-  user_id     String
-  tanggal     DateTime       @db.Date
-  waktu       DateTime       @default(now())
-  lat         Float
-  long        Float
-  jarak_meter Float?
-  status      StatusPresensi
-  foto_wajah  String
-  keterangan  String?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  id                String         @id @default(uuid())
+  user_id           String
+  tanggal           DateTime       @db.Date
+  waktu             DateTime       @default(now())
+  lat               Float
+  long              Float
+  jarak_meter       Float?
+  status            StatusPresensi
+  foto_wajah        String
+  keterangan        String?
+  jenis_presensi    String?
+  lokasi            String?
+  is_demo           Boolean        @default(false)
+  demo_session_id   String?
+  is_simulated_gps  Boolean        @default(false)
+  is_simulated_time Boolean        @default(false)
+  simulated_time    String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
 
-  user        User           @relation(fields: [user_id], references: [id])
+  user              User           @relation(fields: [user_id], references: [id])
+  demo_session      DemoSession?   @relation(fields: [demo_session_id], references: [id], onDelete: SetNull)
+  demo_attempts     DemoAttempt[]
+}
+
+model DemoSession {
+  id                  String        @id @default(uuid())
+  is_active           Boolean       @default(true)
+  activated_by_id     String
+  deactivated_by_id   String?
+  activated_at        DateTime      @default(now())
+  deactivated_at      DateTime?
+  expires_at          DateTime
+  duration_minutes    Int           @default(60)
+  jenis_presensi      String        @default("SUBUH")
+  simulated_time      String        @default("05:15")
+  simulated_lat       Float
+  simulated_long      Float
+  coordinate_scenario String        @default("INSIDE_RADIUS")
+  allow_penghuni      Boolean       @default(true)
+  allow_fasil         Boolean       @default(true)
+  end_reason          String?
+  notes               String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  activated_by        User          @relation("DemoActivatedBy", fields: [activated_by_id], references: [id])
+  deactivated_by      User?         @relation("DemoDeactivatedBy", fields: [deactivated_by_id], references: [id])
+  presensi            Presensi[]
+  attempts            DemoAttempt[]
+}
+
+model DemoAttempt {
+  id                String       @id @default(uuid())
+  demo_session_id   String
+  user_id           String
+  presensi_id       String?
+  jenis_presensi    String
+  target_lokasi     String
+  simulated_lat     Float
+  simulated_long    Float
+  simulated_time    String
+  distance_meters   Float
+  max_radius_meters Int
+  gps_valid         Boolean
+  time_valid        Boolean
+  photo_valid       Boolean
+  foto_wajah        String?
+  final_status      String
+  rejection_reason  String?
+  createdAt         DateTime     @default(now())
+
+  demo_session      DemoSession  @relation(fields: [demo_session_id], references: [id], onDelete: Cascade)
+  user              User         @relation(fields: [user_id], references: [id])
+  presensi          Presensi?    @relation(fields: [presensi_id], references: [id], onDelete: SetNull)
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  actor_id    String?
+  action      String
+  entity_type String
+  entity_id   String?
+  details     Json?
+  ip_address  String?
+  createdAt   DateTime @default(now())
+
+  actor       User?    @relation(fields: [actor_id], references: [id], onDelete: SetNull)
 }

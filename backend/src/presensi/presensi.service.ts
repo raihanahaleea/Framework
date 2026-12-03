@@ -258,6 +258,7 @@ export class PresensiService {
         where: {
           user_id: userId,
           status: StatusPresensi.HADIR,
+          is_demo: false,
           waktu: { gte: todayStart, lte: todayEnd },
           keterangan: { contains: `[${jenis}]` },
         },
@@ -284,6 +285,11 @@ export class PresensiService {
         status,
         foto_wajah: fotoPath,
         keterangan: fullKeterangan,
+        jenis_presensi: jenis,
+        lokasi: targetLokasi,
+        is_demo: false,
+        is_simulated_gps: false,
+        is_simulated_time: false,
       },
     });
   }
@@ -302,26 +308,29 @@ export class PresensiService {
     const records = await this.prisma.presensi.findMany({
       where: {
         user_id: userId,
+        is_demo: false,
         waktu: { gte: todayStart, lte: todayEnd },
       },
       orderBy: { waktu: 'desc' },
     });
 
-    const subuhRaw = records.find((r) => r.keterangan?.includes('[SUBUH]')) || null;
-    const malamRaw = records.find((r) => r.keterangan?.includes('[MALAM]')) || null;
+    const subuhRaw = records.find((r) => r.jenis_presensi === 'SUBUH' || r.keterangan?.includes('[SUBUH]')) || null;
+    const malamRaw = records.find((r) => r.jenis_presensi === 'MALAM' || r.keterangan?.includes('[MALAM]')) || null;
 
     const formatItem = (item: any) => {
       if (!item) return null;
-      const isMalam = item.keterangan?.includes('[MALAM]');
+      const isMalam = item.jenis_presensi === 'MALAM' || item.keterangan?.includes('[MALAM]');
+      const jenis = isMalam ? 'MALAM' : 'SUBUH';
       return {
         ...item,
         latitude: item.lat,
         longitude: item.long,
         jarakMeter: item.jarak_meter,
         fotoWajah: item.foto_wajah,
-        jenisPresensi: isMalam ? 'MALAM' : 'SUBUH',
-        jenis_presensi: isMalam ? 'MALAM' : 'SUBUH',
-        lokasi: isMalam ? 'Asrama Universitas Andalas' : 'Masjid Nurul Ilmi Universitas Andalas',
+        jenisPresensi: jenis,
+        jenis_presensi: jenis,
+        lokasi: item.lokasi || (isMalam ? 'Asrama Universitas Andalas' : 'Masjid Nurul Ilmi Universitas Andalas'),
+        isDemo: false,
         tanggalPresensi: item.tanggal ? item.tanggal.toISOString().split('T')[0] : dateStr,
       };
     };
@@ -356,12 +365,35 @@ export class PresensiService {
     };
   }
 
+  private formatPresensiRecord(d: any) {
+    const isMalam = d.jenis_presensi === 'MALAM' || d.keterangan?.includes('[MALAM]');
+    const isSubuh = d.jenis_presensi === 'SUBUH' || d.keterangan?.includes('[SUBUH]');
+    const jenisPresensi = isMalam ? 'MALAM' : isSubuh ? 'SUBUH' : 'MALAM';
+    const lokasi = d.lokasi || (isSubuh ? 'Masjid Nurul Ilmi Universitas Andalas' : 'Asrama Universitas Andalas');
+    return {
+      ...d,
+      latitude: d.lat,
+      longitude: d.long,
+      jarakMeter: d.jarak_meter,
+      fotoWajah: d.foto_wajah,
+      jenisPresensi,
+      jenis_presensi: jenisPresensi,
+      lokasi,
+      isDemo: Boolean(d.is_demo),
+      demoSessionId: d.demo_session_id || null,
+      isSimulatedGps: Boolean(d.is_simulated_gps),
+      isSimulatedTime: Boolean(d.is_simulated_time),
+      tanggalPresensi: d.tanggal.toISOString().split('T')[0],
+    };
+  }
+
   async findMyPresensi(userId: string, query?: any) {
     const page = Number(query?.page || 1);
     const limit = Number(query?.limit || 10);
     const skip = (page - 1) * limit;
 
-    const where: any = { user_id: userId };
+    // Wajib isolasi data resmi: hanya ambil presensi non-demo
+    const where: any = { user_id: userId, is_demo: false };
     if (query?.jenisPresensi) {
       where.keterangan = { contains: `[${query.jenisPresensi.toUpperCase()}]` };
     }
@@ -385,23 +417,7 @@ export class PresensiService {
       }),
     ]);
 
-    const formatted = data.map((d) => {
-      const isMalam = d.keterangan?.includes('[MALAM]');
-      const isSubuh = d.keterangan?.includes('[SUBUH]');
-      const jenisPresensi = isMalam ? 'MALAM' : isSubuh ? 'SUBUH' : 'MALAM';
-      const lokasi = isSubuh ? 'Masjid Nurul Ilmi Universitas Andalas' : 'Asrama Universitas Andalas';
-      return {
-        ...d,
-        latitude: d.lat,
-        longitude: d.long,
-        jarakMeter: d.jarak_meter,
-        fotoWajah: d.foto_wajah,
-        jenisPresensi,
-        jenis_presensi: jenisPresensi,
-        lokasi,
-        tanggalPresensi: d.tanggal.toISOString().split('T')[0],
-      };
-    });
+    const formatted = data.map((d) => this.formatPresensiRecord(d));
 
     return {
       data: formatted,
@@ -419,7 +435,8 @@ export class PresensiService {
     const limit = Number(query?.limit || 10);
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    // Wajib isolasi data resmi: monitoring & laporan resmi hanya menghitung presensi non-demo
+    const where: any = { is_demo: false };
     if (query?.status) {
       where.status = query.status;
     }
@@ -435,7 +452,7 @@ export class PresensiService {
     if (query?.search) {
       where.user = {
         OR: [
-          { name: { contains: query.search, mode: 'insensitive' } },
+          { nama: { contains: query.search, mode: 'insensitive' } },
           { nim: { contains: query.search, mode: 'insensitive' } },
         ],
       };
@@ -452,30 +469,16 @@ export class PresensiService {
       }),
     ]);
 
-    const formatted = list.map((d: any) => {
-      const isMalam = d.keterangan?.includes('[MALAM]');
-      const isSubuh = d.keterangan?.includes('[SUBUH]');
-      const jenisPresensi = isMalam ? 'MALAM' : isSubuh ? 'SUBUH' : 'MALAM';
-      const lokasi = isSubuh ? 'Masjid Nurul Ilmi Universitas Andalas' : 'Asrama Universitas Andalas';
-      return {
-        ...d,
-        latitude: d.lat,
-        longitude: d.long,
-        jarakMeter: d.jarak_meter,
-        fotoWajah: d.foto_wajah,
-        jenisPresensi,
-        jenis_presensi: jenisPresensi,
-        lokasi,
-        tanggalPresensi: d.tanggal.toISOString().split('T')[0],
-        user: {
-          id: d.user?.id,
-          name: d.user?.nama,
-          nim: d.user?.nim,
-          gedung: d.user?.kamar?.gedung ? { nama: d.user.kamar.gedung.nama } : null,
-          kamar: d.user?.kamar ? { nama: d.user.kamar.no_kamar } : null,
-        },
-      };
-    });
+    const formatted = list.map((d: any) => ({
+      ...this.formatPresensiRecord(d),
+      user: {
+        id: d.user?.id,
+        name: d.user?.nama,
+        nim: d.user?.nim,
+        gedung: d.user?.kamar?.gedung ? { nama: d.user.kamar.gedung.nama } : null,
+        kamar: d.user?.kamar ? { nama: d.user.kamar.no_kamar } : null,
+      },
+    }));
 
     return {
       data: formatted,
@@ -494,20 +497,6 @@ export class PresensiService {
       include: { user: true },
     });
     if (!presensi) throw new NotFoundException('Presensi not found');
-    const isMalam = presensi.keterangan?.includes('[MALAM]');
-    const isSubuh = presensi.keterangan?.includes('[SUBUH]');
-    const jenisPresensi = isMalam ? 'MALAM' : isSubuh ? 'SUBUH' : 'MALAM';
-    const lokasi = isSubuh ? 'Masjid Nurul Ilmi Universitas Andalas' : 'Asrama Universitas Andalas';
-    return {
-      ...presensi,
-      latitude: presensi.lat,
-      longitude: presensi.long,
-      jarakMeter: presensi.jarak_meter,
-      fotoWajah: presensi.foto_wajah,
-      jenisPresensi,
-      jenis_presensi: jenisPresensi,
-      lokasi,
-      tanggalPresensi: presensi.tanggal.toISOString().split('T')[0],
-    };
+    return this.formatPresensiRecord(presensi);
   }
 }

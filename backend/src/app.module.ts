@@ -9,6 +9,7 @@ import { UsersModule } from './users/users.module';
 import { GedungModule } from './gedung/gedung.module';
 import { KamarModule } from './kamar/kamar.module';
 import { PresensiModule } from './presensi/presensi.module';
+import { DemoModule } from './demo/demo.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { PresensiModule } from './presensi/presensi.module';
     GedungModule,
     KamarModule,
     PresensiModule,
+    DemoModule,
   ],
 })
 export class AppModule {}
