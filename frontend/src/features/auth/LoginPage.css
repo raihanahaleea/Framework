@@ -13,7 +13,7 @@
   align-items: center;
   position: relative;
   overflow: hidden;
-  background: 
+  background:
     linear-gradient(145deg, rgba(4, 29, 21, 0.65) 0%, rgba(6, 43, 32, 0.72) 45%, rgba(10, 51, 38, 0.78) 100%),
     url('/unand-campus.jpg') center/cover no-repeat fixed;
   padding: 24px 16px;
