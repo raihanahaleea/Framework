@@ -47,4 +47,7 @@ export class CreatePresensiDto {
   @IsOptional()
   @IsString()
   keterangan?: string; // required for IZIN/SAKIT – validated in service
+
+  @IsOptional()
+  faceDescriptor?: string | number[];
 }

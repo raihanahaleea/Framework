@@ -29,7 +29,20 @@ export default function MonitoringPresensiPage() {
   const [jenisFilter, setJenisFilter] = useState('');
   const [tanggalMulai, setTanggalMulai] = useState('');
   const [tanggalSelesai, setTanggalSelesai] = useState('');
+  const [gedungFilter, setGedungFilter] = useState('');
+  const [gedungList, setGedungList] = useState<{ id: string; nama: string; kode?: string | null }[]>([]);
   const [selectedItem, setSelectedItem] = useState<Presensi | null>(null);
+
+  // Admin dapat memfilter data presensi per asrama (gedung)
+  useEffect(() => {
+    if (!isAdmin) return;
+    api.get<{ id: string; nama: string; kode?: string | null }[]>('/buildings')
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : (res.data as any)?.data || [];
+        setGedungList(list);
+      })
+      .catch(() => setGedungList([]));
+  }, [isAdmin]);
 
   useEffect(() => {
     if (viewMode === 'OFFICIAL') {
@@ -37,7 +50,7 @@ export default function MonitoringPresensiPage() {
     } else if (isAdmin) {
       loadDemoAttendance();
     }
-  }, [viewMode, meta.page, search, statusFilter, jenisFilter, tanggalMulai, tanggalSelesai, isRiwayat, isAdmin]);
+  }, [viewMode, meta.page, search, statusFilter, jenisFilter, tanggalMulai, tanggalSelesai, gedungFilter, isRiwayat, isAdmin]);
 
   const loadDemoAttendance = async () => {
     setDemoLoading(true);
@@ -61,6 +74,7 @@ export default function MonitoringPresensiPage() {
       if (search) params.search = search;
       if (statusFilter) params.status = statusFilter;
       if (jenisFilter) params.jenisPresensi = jenisFilter;
+      if (isAdmin && gedungFilter) params.gedungId = gedungFilter;
 
       if (isRiwayat) {
         if (tanggalMulai) params.tanggalMulai = tanggalMulai;
@@ -406,6 +420,25 @@ export default function MonitoringPresensiPage() {
                   <option value="ALPA">Alpa (Tidak Hadir)</option>
                 </select>
               </div>
+
+              {isAdmin && gedungList.length > 0 && (
+                <div className="mon-date-group">
+                  <label className="mon-date-label">Asrama / Gedung</label>
+                  <select
+                    value={gedungFilter}
+                    onChange={(e) => {
+                      setGedungFilter(e.target.value);
+                      setMeta((m) => ({ ...m, page: 1 }));
+                    }}
+                    className="mon-select"
+                  >
+                    <option value="">Semua Asrama</option>
+                    {gedungList.map((g) => (
+                      <option key={g.id} value={g.id}>{g.nama}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           ) : (
             /* Monitoring Presensi Filter: Real-Time Sesi Hari Ini */
@@ -454,6 +487,24 @@ export default function MonitoringPresensiPage() {
                   <option value="MALAM">Presensi Malam (21:00 - 23:00)</option>
                 </select>
               </div>
+
+              {isAdmin && gedungList.length > 0 && (
+                <div>
+                  <select
+                    value={gedungFilter}
+                    onChange={(e) => {
+                      setGedungFilter(e.target.value);
+                      setMeta((m) => ({ ...m, page: 1 }));
+                    }}
+                    className="mon-select"
+                  >
+                    <option value="">Semua Asrama</option>
+                    {gedungList.map((g) => (
+                      <option key={g.id} value={g.id}>{g.nama}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           )}
 

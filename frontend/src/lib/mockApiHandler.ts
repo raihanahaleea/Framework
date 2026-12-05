@@ -666,20 +666,6 @@ export async function handleMockApi(url: string, method: string, data?: any, par
     }
   }
 
-  // ===== AUDIT LOGS =====
-  if (cleanUrl === '/audit-logs' && method.toUpperCase() === 'GET') {
-    const page = Number(params?.page || 1);
-    const limit = Number(params?.limit || 10);
-    const total = db.auditLogs.length;
-    const paginated = db.auditLogs.slice((page - 1) * limit, page * limit);
-    return {
-      data: {
-        data: paginated,
-        meta: { total, page, limit, totalPages: Math.ceil(total / limit) || 1 },
-      },
-    };
-  }
-
   // ===== DEMO MODE FALLBACK =====
   if (cleanUrl === '/demo/status' && method.toUpperCase() === 'GET') {
     return {

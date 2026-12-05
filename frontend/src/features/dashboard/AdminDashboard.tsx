@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Users, DoorOpen, ClipboardCheck, FileText,
-  TrendingUp, Activity, ShieldCheck,
-  Clock, ArrowUpRight, SlidersHorizontal
+  TrendingUp, ShieldCheck,
+  Clock, SlidersHorizontal
 } from 'lucide-react';
 import api from '../../lib/api';
-import { formatDateTime } from '../../lib/utils';
+
 import type { DashboardAdmin } from '../../types';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -282,54 +282,6 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* ===== Recent Activity Log (Audit Trail) ===== */}
-      <div className="admin-card">
-        <div className="admin-card-header">
-          <div>
-            <h2 className="admin-card-title">
-              <Activity size={17} className="text-emerald-700" />
-              Aktivitas Terakhir Sistem
-            </h2>
-            <p className="admin-card-subtitle">
-              Pencatatan riwayat audit perubahan data dan autentikasi otomatis
-            </p>
-          </div>
-          <Link
-            to="/admin/audit-log"
-            className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
-          >
-            <span>Buka Semua Log</span>
-            <ArrowUpRight size={13} />
-          </Link>
-        </div>
-
-        {data?.recentActivity && data.recentActivity.length > 0 ? (
-          <div className="activity-list">
-            {data.recentActivity.map((log) => {
-              const actorInit = log.actor?.name ? log.actor.name.charAt(0).toUpperCase() : 'S';
-              return (
-                <div key={log.id} className="activity-item">
-                  <div className="activity-avatar">{actorInit}</div>
-                  <div className="activity-details">
-                    <p className="activity-text">
-                      <span className="activity-actor">{log.actor?.name || 'Sistem'}</span>{' '}
-                      <span>melakukan tindakan</span>{' '}
-                      <span className="activity-action-chip">{log.action}</span>{' '}
-                      <span className="activity-entity">pada entitas {log.entityType}</span>
-                    </p>
-                    <div className="activity-time">{formatDateTime(log.createdAt)} WIB</div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="admin-empty-state">
-            <Activity size={32} className="admin-empty-icon" />
-            <p className="admin-empty-text">Belum ada catatan aktivitas terbaru sistem</p>
-          </div>
-        )}
-      </div>
     </div>
   );
 }

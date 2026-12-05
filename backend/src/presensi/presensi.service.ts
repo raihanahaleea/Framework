@@ -1,16 +1,21 @@
 // src/presensi/presensi.service.ts
-import { Injectable, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { CreatePresensiDto } from './dto/create-presensi.dto';
 import { Presensi, StatusPresensi } from '@prisma/client';
 import { GeolocationHelper } from './helpers/geolocation.helper';
+import { FaceService } from '../face/face.service';
 
 @Injectable()
 export class PresensiService {
   private readonly logger = new Logger(PresensiService.name);
 
-  constructor(private prisma: PrismaService, private config: ConfigService) {}
+  constructor(
+    private prisma: PrismaService,
+    private config: ConfigService,
+    private faceService: FaceService,
+  ) {}
 
   // ===================== KONFIGURASI KOORDINAT & RADIUS =====================
 
@@ -270,11 +275,22 @@ export class PresensiService {
       }
     }
 
+    // 9. Verifikasi Wajah Biometrik (Anti-Titip-Absen)
+    let faceVerificationResult: { distance: number; logId: string } | null = null;
+    if (status === StatusPresensi.HADIR) {
+      const verified = await this.faceService.verifyUserFace(
+        userId,
+        dto.faceDescriptor,
+        'CHECK_IN_OFFICIAL',
+      );
+      faceVerificationResult = { distance: verified.distance, logId: verified.logId };
+    }
+
     const sessionTag = `[${jenis}]`;
     const lokasiTag = `[Lokasi: ${targetLokasi}]`;
     const fullKeterangan = [sessionTag, lokasiTag, dto.keterangan].filter(Boolean).join(' ').trim();
 
-    return this.prisma.presensi.create({
+    const created = await this.prisma.presensi.create({
       data: {
         user_id: userId,
         tanggal: todayStart,
@@ -290,8 +306,17 @@ export class PresensiService {
         is_demo: false,
         is_simulated_gps: false,
         is_simulated_time: false,
+        face_verified: Boolean(faceVerificationResult),
+        face_distance: faceVerificationResult?.distance ?? null,
+        liveness_passed: Boolean(faceVerificationResult),
       },
     });
+
+    if (faceVerificationResult?.logId) {
+      await this.faceService.attachPresensiToLog(faceVerificationResult.logId, created.id);
+    }
+
+    return created;
   }
 
   // ===================== DATA PRESENSI HARI INI & RIWAYAT =====================
@@ -430,7 +455,18 @@ export class PresensiService {
     };
   }
 
-  async findAll(query?: any) {
+  /** ID gedung yang boleh diakses FASIL (PENGURUS). ADMIN -> null (semua). */
+  private async scopedGedungIds(requester?: { id: string; role: string }): Promise<string[] | null> {
+    if (!requester || requester.role === 'ADMIN') return null;
+    if (requester.role !== 'PENGURUS') return [];
+    const rows = await this.prisma.cakupanGedung.findMany({
+      where: { user_id: requester.id },
+      select: { gedung_id: true },
+    });
+    return rows.map((r) => r.gedung_id);
+  }
+
+  async findAll(query?: any, requester?: { id: string; role: string }) {
     const page = Number(query?.page || 1);
     const limit = Number(query?.limit || 10);
     const skip = (page - 1) * limit;
@@ -449,13 +485,28 @@ export class PresensiService {
     if (query?.tanggalSelesai) {
       where.tanggal = { ...where.tanggal, lte: new Date(query.tanggalSelesai) };
     }
+    // FASIL hanya melihat presensi penghuni di gedung penugasannya.
+    // ADMIN boleh memfilter per gedung lewat query gedungId.
+    const scopedIds = await this.scopedGedungIds(requester);
+    const userConditions: any[] = [];
+    if (scopedIds !== null) {
+      userConditions.push({ kamar: { gedung_id: { in: scopedIds } } });
+    }
+    if (query?.gedungId || query?.gedung_id) {
+      userConditions.push({ kamar: { gedung_id: query.gedungId || query.gedung_id } });
+    }
     if (query?.search) {
-      where.user = {
+      userConditions.push({
         OR: [
           { nama: { contains: query.search, mode: 'insensitive' } },
           { nim: { contains: query.search, mode: 'insensitive' } },
         ],
-      };
+      });
+    }
+    if (userConditions.length === 1) {
+      where.user = userConditions[0];
+    } else if (userConditions.length > 1) {
+      where.user = { AND: userConditions };
     }
 
     const [total, list] = await Promise.all([
@@ -491,12 +542,23 @@ export class PresensiService {
     };
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, requester?: { id: string; role: string }) {
     const presensi = await this.prisma.presensi.findUnique({
       where: { id },
-      include: { user: true },
+      include: { user: { include: { kamar: { select: { gedung_id: true } } } } },
     });
     if (!presensi) throw new NotFoundException('Presensi not found');
+
+    if (requester?.role === 'PENGHUNI' && presensi.user_id !== requester.id) {
+      throw new ForbiddenException('Anda hanya dapat melihat presensi Anda sendiri');
+    }
+    if (requester?.role === 'PENGURUS') {
+      const ids = await this.scopedGedungIds(requester);
+      const gedungId = presensi.user?.kamar?.gedung_id ?? null;
+      if (!gedungId || !ids?.includes(gedungId)) {
+        throw new ForbiddenException('Anda tidak memiliki penugasan di gedung pengguna ini');
+      }
+    }
     return this.formatPresensiRecord(presensi);
   }
 }

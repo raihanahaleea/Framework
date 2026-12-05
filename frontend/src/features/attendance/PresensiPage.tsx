@@ -1,14 +1,16 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
   MapPin, Sun, Moon, CheckCircle2, Loader2, Clock,
   RefreshCw, Shield, Wifi, Building2, Camera, RotateCcw,
-  AlertTriangle, Navigation, Check, FlaskConical
+  AlertTriangle, Navigation, Check, FlaskConical, UserCheck
 } from 'lucide-react';
 import api from '../../lib/api';
 import { getWIBTime, formatDate } from '../../lib/utils';
 import { useAuth } from '../../hooks/useAuth';
 import { toast } from 'sonner';
 import DemoPresensiPanel from '../demo/DemoPresensiPanel';
+import { extractSingleFaceDescriptor } from '../../lib/faceRecognition';
 import type { TodayAttendance, JenisPresensi, DemoStatusResponse } from '../../types';
 import './PresensiPage.css';
 
@@ -45,6 +47,9 @@ export default function PresensiPage() {
   const [todayData, setTodayData] = useState<TodayAttendance | null>(null);
   const [demoStatus, setDemoStatus] = useState<DemoStatusResponse | null>(null);
   const [useDemoView, setUseDemoView] = useState(true);
+  const [faceRegistered, setFaceRegistered] = useState<boolean>(true);
+  const [faceStatusLoaded, setFaceStatusLoaded] = useState<boolean>(false);
+  const [faceDescriptor, setFaceDescriptor] = useState<number[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -286,13 +291,26 @@ export default function PresensiPage() {
     }
   }, []);
 
+  // Load Face Enrollment status
+  const loadFaceStatus = useCallback(async () => {
+    try {
+      const res = await api.get('/face/status');
+      setFaceRegistered(Boolean(res.data?.faceRegistered));
+    } catch {
+      setFaceRegistered(false);
+    } finally {
+      setFaceStatusLoaded(true);
+    }
+  }, []);
+
   // Initial load
   useEffect(() => {
     loadGeofenceConfig();
     loadTodayAttendance();
     loadDemoStatus();
+    loadFaceStatus();
     requestLocation();
-  }, [loadGeofenceConfig, loadTodayAttendance, loadDemoStatus, requestLocation]);
+  }, [loadGeofenceConfig, loadTodayAttendance, loadDemoStatus, loadFaceStatus, requestLocation]);
 
   // Check if session is already done today
   const subuhDone = !!todayData?.subuh;
@@ -317,11 +335,11 @@ export default function PresensiPage() {
       });
 
       streamRef.current = stream;
+      setIsCameraActive(true);
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+        videoRef.current.play().catch(() => {});
       }
-      setIsCameraActive(true);
     } catch (err: any) {
       console.error('Camera access error:', err);
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
@@ -367,8 +385,18 @@ export default function PresensiPage() {
     cameraError,
   ]);
 
-  // Capture Selfie Photo from video stream to Canvas
-  const handleCapturePhoto = () => {
+  // Attach MediaStream once <video> mounts into the DOM
+  useEffect(() => {
+    if (isCameraActive && !photoPreview && videoRef.current && streamRef.current) {
+      if (videoRef.current.srcObject !== streamRef.current) {
+        videoRef.current.srcObject = streamRef.current;
+      }
+      videoRef.current.play().catch(() => {});
+    }
+  }, [isCameraActive, photoPreview]);
+
+  // Capture Selfie Photo from video stream to Canvas + Extract Face Descriptor
+  const handleCapturePhoto = async () => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
@@ -389,25 +417,32 @@ export default function PresensiPage() {
     ctx.drawImage(video, 0, 0, width, height);
     ctx.restore();
 
-    canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          setPhotoBlob(blob);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-          setPhotoPreview(dataUrl);
-          stopCamera();
-          toast.success('Foto selfie berhasil diambil!');
-        }
-      },
-      'image/jpeg',
-      0.85
-    );
+    try {
+      const faceResult = await extractSingleFaceDescriptor(canvas);
+      setFaceDescriptor(faceResult.descriptor);
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            setPhotoBlob(blob);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            setPhotoPreview(dataUrl);
+            stopCamera();
+            toast.success('Foto selfie & fitur wajah berhasil dipindai!');
+          }
+        },
+        'image/jpeg',
+        0.85
+      );
+    } catch (err: any) {
+      toast.error(err?.message || 'Wajah tidak terdeteksi di kamera. Silakan ulangi.');
+    }
   };
 
   // Retake photo
   const handleRetakePhoto = () => {
     setPhotoBlob(null);
     setPhotoPreview(null);
+    setFaceDescriptor(null);
     startCamera();
   };
 
@@ -469,6 +504,9 @@ export default function PresensiPage() {
       if (distance !== null) {
         formData.append('jarakMeter', distance.toString());
       }
+      if (faceDescriptor) {
+        formData.append('faceDescriptor', JSON.stringify(faceDescriptor));
+      }
 
       const res = await api.post('/attendance/check-in', formData, {
         headers: {
@@ -496,11 +534,38 @@ export default function PresensiPage() {
     }
   };
 
-  if (loading) {
+  if (loading || !faceStatusLoaded) {
     return (
       <div className="presensi-loading">
         <Loader2 size={32} className="spin" style={{ color: '#047857' }} />
-        <p>Memuat konfigurasi dan jadwal presensi...</p>
+        <p>Memuat konfigurasi dan status pendaftaran wajah...</p>
+      </div>
+    );
+  }
+
+  // Wajib Pendaftaran Wajah di Menu Profil sebelum Penghuni dapat melakukan absensi
+  if (user?.role === 'PENGHUNI' && !faceRegistered) {
+    return (
+      <div className="presensi-page animate-fade-in">
+        <div className="card" style={{ maxWidth: 620, margin: '24px auto' }}>
+          <div className="card-header">
+            <div className="card-header-title">
+              <UserCheck size={17} style={{ color: '#047857' }} />
+              Pendaftaran Wajah Diperlukan
+            </div>
+          </div>
+          <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <p className="presensi-intro-text" style={{ margin: 0 }}>
+              Untuk mencegah titip absen, setiap penghuni wajib mendaftarkan wajahnya terlebih dahulu melalui menu <strong>Profil Saya</strong> sebelum dapat mengakses fitur presensi.
+            </p>
+            <div>
+              <Link to="/penghuni/profil" className="btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <UserCheck size={16} />
+                <span>Daftar Wajah di Menu Profil</span>
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -927,8 +992,12 @@ export default function PresensiPage() {
           <div className="card presensi-user-card">
             <div className="card-body">
               <div className="presensi-user-row">
-                <div className="presensi-user-avatar">
-                  {user?.name?.charAt(0).toUpperCase() || 'U'}
+                <div className="presensi-user-avatar" style={{ overflow: 'hidden' }}>
+                  {user?.foto ? (
+                    <img src={user.foto} alt="Foto profil" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : (
+                    user?.name?.charAt(0).toUpperCase() || 'U'
+                  )}
                 </div>
                 <div>
                   <div className="presensi-user-name">{user?.name}</div>

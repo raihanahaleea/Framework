@@ -33,6 +33,9 @@ export class AuthService {
     if (!isPasswordMatch) {
       throw new UnauthorizedException('Kata sandi yang Anda masukkan salah. Silakan periksa kembali kata sandi Anda.');
     }
+    if (foundUser.isActive === false) {
+      throw new UnauthorizedException('Akun Anda dinonaktifkan. Silakan hubungi administrator.');
+    }
     const { password: _pwd, ...user } = foundUser;
 
     const payload = { sub: user.id, email: user.email, role: user.role };
@@ -68,8 +71,13 @@ export class AuthService {
         asal: user.asal,
         role: user.role === 'PENGURUS' ? 'FASIL' : user.role,
         jenisKelamin: user.jekel,
-        isActive: true,
+        isActive: user.isActive ?? true,
         mustChangePassword: false,
+        username: user.username ?? null,
+        noHp: user.no_hp ?? null,
+        userCode: user.user_code ?? null,
+        jabatan: user.jabatan ?? null,
+        foto: user.foto ?? null,
         gedung: {
           id: user.kamar?.gedung_id || (gedungInfo.kode === 'A' ? 'gedung-a' : 'gedung-g'),
           nama: gedungInfo.nama,
@@ -77,7 +85,7 @@ export class AuthService {
           kategori: gedungInfo.kategori,
         },
         kamar: user.kamar
-          ? { id: user.kamar.no_kamar, nama: `Kamar ${user.kamar.no_kamar}`, nomorLantai: user.kamar.lantai }
+          ? { id: user.kamar.no_kamar, nama: user.kamar.nama || `Kamar ${user.kamar.no_kamar}`, nomorLantai: user.kamar.lantai?.nomor ?? null }
           : { id: `kamar-${gedungInfo.kode.toLowerCase()}-101`, nama: `Kamar ${gedungInfo.kode}-101`, nomorLantai: 1 },
       },
     };
@@ -111,8 +119,13 @@ export class AuthService {
       asal: user.asal,
       role: user.role === 'PENGURUS' ? 'FASIL' : user.role,
       jenisKelamin: user.jekel,
-      isActive: true,
+      isActive: user.isActive ?? true,
       mustChangePassword: false,
+      username: user.username ?? null,
+      noHp: user.no_hp ?? null,
+      userCode: user.user_code ?? null,
+      jabatan: user.jabatan ?? null,
+      foto: user.foto ?? null,
       gedung: {
         id: user.kamar?.gedung_id || (gedungInfo.kode === 'A' ? 'gedung-a' : 'gedung-g'),
         nama: gedungInfo.nama,
@@ -120,7 +133,7 @@ export class AuthService {
         kategori: gedungInfo.kategori,
       },
       kamar: user.kamar
-        ? { id: user.kamar.no_kamar, nama: `Kamar ${user.kamar.no_kamar}`, nomorLantai: user.kamar.lantai }
+        ? { id: user.kamar.no_kamar, nama: user.kamar.nama || `Kamar ${user.kamar.no_kamar}`, nomorLantai: user.kamar.lantai?.nomor ?? null }
         : { id: `kamar-${gedungInfo.kode.toLowerCase()}-101`, nama: `Kamar ${gedungInfo.kode}-101`, nomorLantai: 1 },
     };
   }

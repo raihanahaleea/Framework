@@ -23,7 +23,6 @@ import FasilPage from './features/residents/FasilPage';
 import BuildingsPage from './features/buildings/BuildingsPage';
 import RoomsPage from './features/rooms/RoomsPage';
 import SettingsPage from './features/settings/SettingsPage';
-import AuditLogsPage from './features/audit-logs/AuditLogsPage';
 import ProfilePage from './features/profile/ProfilePage';
 import DemoModePage from './features/demo/DemoModePage';
 
@@ -122,7 +121,6 @@ export default function App() {
               <Route path="pengajuan-izin" element={<LeaveApprovalPage />} />
               <Route path="demo-mode" element={<DemoModePage />} />
               <Route path="pengaturan" element={<SettingsPage />} />
-              <Route path="audit-log" element={<AuditLogsPage />} />
               <Route path="profil" element={<ProfilePage />} />
             </Route>
           </Route>

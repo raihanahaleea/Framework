@@ -13,6 +13,7 @@ import { Role, StatusPresensi } from '@prisma/client';
 import { ActivateDemoDto, CoordinateScenario } from './dto/activate-demo.dto';
 import { UpdateDemoConfigDto } from './dto/update-demo-config.dto';
 import { DemoCheckInDto } from './dto/demo-check-in.dto';
+import { FaceService } from '../face/face.service';
 import * as fs from 'fs';
 import { join } from 'path';
 
@@ -37,6 +38,7 @@ export class DemoService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly presensiService: PresensiService,
+    private readonly faceService: FaceService,
   ) {}
 
   onModuleInit() {
@@ -707,7 +709,27 @@ export class DemoService implements OnModuleInit, OnModuleDestroy {
       );
     }
 
-    const isSuccess = photoValid && timeValid && gpsValid;
+    // 4. Evaluasi Verifikasi Wajah (Anti-Titip-Absen) untuk Penghuni atau jika faceDescriptor dikirim
+    let faceValid = true;
+    let faceDistance: number | null = null;
+    let faceLogId: string | null = null;
+    if (photoValid && (userRole === Role.PENGHUNI || dto.faceDescriptor !== undefined)) {
+      try {
+        const verified = await this.faceService.verifyUserFace(
+          userId,
+          dto.faceDescriptor,
+          'CHECK_IN_DEMO',
+          ipAddress,
+        );
+        faceDistance = verified.distance;
+        faceLogId = verified.logId;
+      } catch (faceErr: any) {
+        faceValid = false;
+        reasons.push(faceErr?.message || 'Verifikasi wajah gagal.');
+      }
+    }
+
+    const isSuccess = photoValid && timeValid && gpsValid && faceValid;
 
     this.logger.log(`==================== [DEMO MODE PRESENSI ${jenis}] ====================`);
     this.logger.log(`Session ID         : ${active.id} | User: ${userId} (${userRole})`);
@@ -785,8 +807,15 @@ export class DemoService implements OnModuleInit, OnModuleDestroy {
         is_simulated_gps: true,
         is_simulated_time: true,
         simulated_time: simTime,
+        face_verified: Boolean(faceLogId),
+        face_distance: faceDistance,
+        liveness_passed: Boolean(faceLogId),
       },
     });
+
+    if (faceLogId) {
+      await this.faceService.attachPresensiToLog(faceLogId, createdPresensi.id);
+    }
 
     await this.prisma.demoAttempt.update({
       where: { id: attempt.id },

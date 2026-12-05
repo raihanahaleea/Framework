@@ -10,6 +10,10 @@ import { GedungModule } from './gedung/gedung.module';
 import { KamarModule } from './kamar/kamar.module';
 import { PresensiModule } from './presensi/presensi.module';
 import { DemoModule } from './demo/demo.module';
+import { FaceModule } from './face/face.module';
+import { LantaiModule } from './lantai/lantai.module';
+import { BlokModule } from './blok/blok.module';
+import { IzinModule } from './izin/izin.module';
 
 @Module({
   imports: [
@@ -39,6 +43,10 @@ import { DemoModule } from './demo/demo.module';
     KamarModule,
     PresensiModule,
     DemoModule,
+    FaceModule,
+    LantaiModule,
+    BlokModule,
+    IzinModule,
   ],
 })
 export class AppModule {}

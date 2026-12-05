@@ -16,6 +16,11 @@ export interface User {
   role: Role;
   isActive: boolean;
   mustChangePassword: boolean;
+  username?: string | null;
+  noHp?: string | null;
+  userCode?: string | null;
+  jabatan?: string | null;
+  foto?: string | null;
   gedungId?: string | null;
   kamarId?: string | null;
   gedung?: { id: string; nama: string; kode?: string; kategori?: 'PUTRA' | 'PUTRI' } | null;
@@ -57,21 +62,51 @@ export interface Gedung {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
-  _count?: { kamar: number; users: number };
+  _count?: { kamar: number; users: number; lantai?: number };
   kamar?: Kamar[];
+}
+
+// ===== LANTAI & BLOK =====
+export interface Lantai {
+  id: string;
+  gedung_id: string;
+  nomor: number;
+  nama?: string | null;
+  gedung?: { id: string; nama: string; kode?: string };
+  blok?: Blok[];
+  _count?: { kamar: number; blok: number };
+}
+
+export interface Blok {
+  id: string;
+  lantai_id: string;
+  kode: string;
+  nama?: string | null;
+  lantai?: {
+    id: string;
+    nomor: number;
+    gedung?: { id: string; nama: string; kode?: string };
+  };
+  _count?: { kamar: number };
 }
 
 // ===== KAMAR =====
 export interface Kamar {
   id: string;
+  noKamar?: string;
   nama: string;
-  nomorLantai: number;
+  nomorLantai: number | null;
   kapasitas: number;
   gedungId: string;
+  lantaiId?: string;
+  blokId?: string | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
-  gedung?: { id: string; nama: string };
+  gedung?: { id: string; nama: string; kode?: string };
+  lantai?: { id: string; nomor: number; nama?: string | null } | null;
+  blok?: { id: string; kode: string; nama?: string | null } | null;
+  sisaKapasitas?: number;
   _count?: { users: number };
   users?: User[];
 }
@@ -146,6 +181,7 @@ export interface LampiranIzin {
   namaFile: string;
   mimeType: string;
   ukuranFile: number;
+  url?: string;
   createdAt: string;
 }
 

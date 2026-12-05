@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import {
   ClipboardCheck, Calendar, FileText, Sun, Moon,
-  MapPin, ArrowRight, Shield, CheckCircle2,
+  MapPin, ArrowRight, Shield, CheckCircle2, Phone,
 } from 'lucide-react';
 import api from '../../lib/api';
 import { formatDate, formatTime, getStatusPresensiLabel } from '../../lib/utils';
@@ -14,10 +14,23 @@ export default function PenghuniDashboard() {
   const { user } = useAuth();
   const [data, setData] = useState<DashboardPenghuni | null>(null);
   const [loading, setLoading] = useState(true);
+  const [fasilList, setFasilList] = useState<any[]>([]);
 
   useEffect(() => {
     loadDashboard();
+    loadFasil();
   }, []);
+
+  const loadFasil = async () => {
+    const gedungId = (user as any)?.gedung?.id;
+    if (!gedungId) return;
+    try {
+      const res = await api.get('/users/fasil', { params: { gedungId } });
+      setFasilList(res.data?.data || []);
+    } catch {
+      setFasilList([]);
+    }
+  };
 
   const loadDashboard = async () => {
     try {
@@ -210,6 +223,61 @@ export default function PenghuniDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Kontak Fasilitator Gedung */}
+      {fasilList.length > 0 && (
+        <div className="card" style={{ marginBottom: 20 }}>
+          <div className="card-header">
+            <div className="card-header-title">
+              <Shield size={15} style={{ color: '#047857' }} />
+              Fasilitator Gedung Anda
+            </div>
+            <span className="dash-period-label">{user?.gedung?.nama || ''}</span>
+          </div>
+          <div className="card-body">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
+              {fasilList.map((f) => (
+                <div
+                  key={f.id}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 12,
+                    padding: '12px 14px', borderRadius: 12,
+                    border: '1px solid #e5e7eb', background: '#f9fafb',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 44, height: 44, borderRadius: '50%', flexShrink: 0,
+                      background: '#047857', color: '#fff', fontWeight: 700, fontSize: 16,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {f.foto ? (
+                      <img src={f.foto} alt={f.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ) : (
+                      (f.name || 'F').charAt(0).toUpperCase()
+                    )}
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {f.name}
+                    </div>
+                    <div style={{ fontSize: 11, color: '#047857', fontWeight: 600 }}>
+                      {f.jabatan || 'Fasilitator Asrama'}
+                    </div>
+                    {f.noHp && (
+                      <div style={{ fontSize: 11, color: '#4b5563', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                        <Phone size={11} /> {f.noHp}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Recent Attendance Table */}
       <div className="card">

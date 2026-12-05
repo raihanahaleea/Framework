@@ -15,3 +15,8 @@ build/
 .env.local
 
 Add-Content .gitignore "`nbackend/node_modules/`nbackend/dist/`nbackend/.env`nbackend/uploads/"backend/tsconfig.tsbuildinfo
+
+# Database backups
+backend/backups/
+backend/uploads/
+backend/tsconfig.tsbuildinfo
