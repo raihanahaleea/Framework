@@ -10,7 +10,6 @@ export default function AuditLogsPage() {
   const [meta, setMeta] = useState({ total: 0, page: 1, limit: 10, totalPages: 0 });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
 
   useEffect(() => {
     loadLogs();
@@ -100,7 +99,6 @@ export default function AuditLogsPage() {
                   <th>Aksi Sistem</th>
                   <th>Entitas Terkait</th>
                   <th>Alamat IP</th>
-                  <th style={{ textAlign: 'right' }}>Detail</th>
                 </tr>
               </thead>
               <tbody>
@@ -129,14 +127,6 @@ export default function AuditLogsPage() {
                       {log.entityId && <span className="text-slate-400 font-mono ml-1 text-xs">#{log.entityId}</span>}
                     </td>
                     <td className="font-mono text-[12px] text-slate-500">{log.ipAddress || '127.0.0.1'}</td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button
-                        onClick={() => setSelectedLog(log)}
-                        className="btn-audit-detail"
-                      >
-                        Detail
-                      </button>
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -168,50 +158,6 @@ export default function AuditLogsPage() {
           </div>
         )}
       </div>
-
-      {/* Log Detail Modal */}
-      {selectedLog && (
-        <div className="audit-modal-overlay" onClick={() => setSelectedLog(null)}>
-          <div className="audit-modal-card animate-fade-in" onClick={(e) => e.stopPropagation()}>
-            <h3 className="audit-modal-title">
-              Detail Log Aktivitas
-            </h3>
-            <div>
-              <div className="audit-modal-row">
-                <span className="audit-modal-label">Aksi Sistem</span>
-                {getActionBadge(selectedLog.action)}
-              </div>
-              <div className="audit-modal-row">
-                <span className="audit-modal-label">Pelaksana</span>
-                <span className="audit-modal-val">{selectedLog.actor?.name || 'Sistem Otomatis'}</span>
-              </div>
-              <div className="audit-modal-row">
-                <span className="audit-modal-label">Waktu Eksekusi</span>
-                <span className="font-mono text-[12px] text-slate-700">{formatDateTime(selectedLog.createdAt)} WIB</span>
-              </div>
-              <div className="audit-modal-row">
-                <span className="audit-modal-label">Alamat IP</span>
-                <span className="font-mono text-[12px] text-slate-700">{selectedLog.ipAddress || '-'}</span>
-              </div>
-              <div className="pt-3">
-                <span className="text-slate-500 text-[11px] uppercase font-bold tracking-wider block mb-1.5">
-                  Payload Perubahan:
-                </span>
-                <pre className="bg-slate-900 text-slate-100 p-3 rounded-xl text-[11.5px] overflow-x-auto font-mono leading-relaxed">
-                  {JSON.stringify(selectedLog.details || {}, null, 2)}
-                </pre>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setSelectedLog(null)}
-              className="btn-audit-modal-close"
-            >
-              Tutup
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

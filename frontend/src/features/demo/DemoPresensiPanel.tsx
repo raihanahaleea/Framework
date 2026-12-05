@@ -160,36 +160,34 @@ export default function DemoPresensiPanel({ demoStatus, onRefreshStatus }: DemoP
   };
 
   return (
-    <div className="space-y-4">
+    <div className="demo-panel-wrap">
       <canvas ref={canvasRef} style={{ display: 'none' }} />
 
-      {/* Prominent Demo Mode Indicator Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-indigo-700 via-indigo-800 to-slate-900 text-white p-4 shadow-md border border-indigo-400/30">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-white/15 text-amber-300 flex-shrink-0">
-              <FlaskConical size={22} />
-            </div>
-            <div>
-              <div className="inline-flex items-center gap-2 text-xs font-extrabold tracking-wide uppercase text-amber-300">
-                <span className="w-2 h-2 rounded-full bg-amber-300 animate-ping" />
-                DEMO MODE AKTIF — PRESENSI PENGUJIAN
-              </div>
-              <p className="text-xs text-indigo-100 mt-1 leading-relaxed max-w-2xl">
-                Anda sedang menggunakan <strong>lingkungan simulasi</strong> yang dikendalikan Admin. Koordinat GPS &amp; waktu di bawah ini adalah <strong>data simulasi</strong> (bukan lokasi GPS aktual Anda di asrama/masjid). Hasil uji diberi label <strong>DEMO</strong> dan tidak memengaruhi kehadiran resmi.
-              </p>
-            </div>
+      {/* Clean Institutional Demo Mode Banner */}
+      <div className="demo-notice-banner">
+        <div className="demo-notice-content">
+          <div className="demo-notice-icon">
+            <FlaskConical size={18} />
           </div>
-
-          <button
-            type="button"
-            onClick={onRefreshStatus}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold cursor-pointer"
-          >
-            <RefreshCw size={13} />
-            Sinkronkan Sesi
-          </button>
+          <div>
+            <div className="demo-notice-badge">
+              <span className="demo-notice-dot" />
+              <span>Demo Mode Aktif — Presensi Pengujian</span>
+            </div>
+            <p className="demo-notice-text">
+              Anda sedang menggunakan <strong>lingkungan simulasi</strong> yang diatur Admin. Koordinat GPS dan waktu di bawah adalah data simulasi, diberi label <strong>DEMO</strong>, serta terpisah dari rekap kehadiran resmi.
+            </p>
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={onRefreshStatus}
+          className="demo-sync-btn"
+        >
+          <RefreshCw size={13} />
+          <span>Sinkronkan Sesi</span>
+        </button>
       </div>
 
       <div className="presensi-layout">
@@ -376,54 +374,54 @@ export default function DemoPresensiPanel({ demoStatus, onRefreshStatus }: DemoP
           <div className="card">
             <div className="card-header">
               <div className="card-header-title" style={{ fontSize: 13 }}>
-                <FlaskConical size={15} className="text-indigo-600" />
-                Ringkasan Simulasi Uji
+                <FlaskConical size={15} className="text-emerald-700" />
+                <span>Ringkasan Simulasi Uji</span>
               </div>
             </div>
-            <div className="card-body space-y-2.5 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Peserta Uji</span>
-                <span className="font-bold text-slate-900">
+            <div className="demo-summary-body">
+              <div className="demo-summary-row">
+                <span className="demo-summary-label">Peserta Uji</span>
+                <span className="demo-summary-val">
                   {user?.name} ({user?.role})
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Lokasi Tujuan</span>
-                <span className="font-semibold text-right">{evaluation.lokasiNama}</span>
+              <div className="demo-summary-row">
+                <span className="demo-summary-label">Lokasi Tujuan</span>
+                <span className="demo-summary-val">{evaluation.lokasiNama}</span>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-500">Validasi GPS (Haversine)</span>
+              <div className="demo-summary-row">
+                <span className="demo-summary-label">Validasi GPS (Haversine)</span>
                 {evaluation.gpsValid ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                    <CheckCircle2 size={13} /> Lolos ({evaluation.distanceMeters} m)
+                  <span className="demo-summary-val text-emerald-700">
+                    <CheckCircle2 size={14} /> Lolos ({evaluation.distanceMeters} m)
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-rose-600 font-bold">
-                    <XCircle size={13} /> Ditolak ({evaluation.distanceMeters} m)
+                  <span className="demo-summary-val text-rose-600">
+                    <XCircle size={14} /> Ditolak ({evaluation.distanceMeters} m)
                   </span>
                 )}
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-500">Validasi Jadwal WIB</span>
+              <div className="demo-summary-row">
+                <span className="demo-summary-label">Validasi Jadwal WIB</span>
                 {evaluation.timeValid ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                    <CheckCircle2 size={13} /> Lolos ({session.simulatedTime})
+                  <span className="demo-summary-val text-emerald-700">
+                    <CheckCircle2 size={14} /> Lolos ({session.simulatedTime})
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-rose-600 font-bold">
-                    <XCircle size={13} /> Di Luar Jadwal
+                  <span className="demo-summary-val text-rose-600">
+                    <XCircle size={14} /> Di Luar Jadwal
                   </span>
                 )}
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-500">Bukti Foto Selfie</span>
+              <div className="demo-summary-row">
+                <span className="demo-summary-label">Bukti Foto Selfie</span>
                 {photoBlob ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                    <CheckCircle2 size={13} /> Siap Diunggah
+                  <span className="demo-summary-val text-emerald-700">
+                    <CheckCircle2 size={14} /> Siap Diunggah
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-amber-600 font-bold">
-                    <Clock size={13} /> Belum Diambil
+                  <span className="demo-summary-val text-amber-600">
+                    <Clock size={14} /> Belum Diambil
                   </span>
                 )}
               </div>
@@ -433,7 +431,7 @@ export default function DemoPresensiPanel({ demoStatus, onRefreshStatus }: DemoP
           <div className="presensi-action">
             {alreadyDone ? (
               <div className="presensi-done-card">
-                <CheckCircle2 size={22} style={{ color: '#4338ca' }} />
+                <CheckCircle2 size={22} style={{ color: '#047857', flexShrink: 0 }} />
                 <div>
                   <p className="presensi-done-title">Presensi DEMO {selectedJenis} Tercatat</p>
                   <p className="presensi-done-sub">
@@ -448,7 +446,6 @@ export default function DemoPresensiPanel({ demoStatus, onRefreshStatus }: DemoP
                   onClick={handleSubmitDemo}
                   disabled={!photoBlob || submitting}
                   className="btn-primary presensi-submit-btn"
-                  style={{ background: '#4338ca' }}
                 >
                   {submitting ? (
                     <>
@@ -463,7 +460,7 @@ export default function DemoPresensiPanel({ demoStatus, onRefreshStatus }: DemoP
                   )}
                 </button>
                 {!photoBlob && (
-                  <p style={{ fontSize: 11, color: '#f59e0b', textAlign: 'center', marginTop: 6 }}>
+                  <p style={{ fontSize: 11.5, color: '#b45309', textAlign: 'center', marginTop: 8 }}>
                     Ambil foto selfie terlebih dahulu (wajib pada Demo Mode).
                   </p>
                 )}

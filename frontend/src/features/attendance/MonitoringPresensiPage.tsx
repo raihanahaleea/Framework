@@ -143,8 +143,8 @@ export default function MonitoringPresensiPage() {
         </div>
         <div className="mon-banner-right">
           {!isRiwayat && (
-            <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+            <div className="mon-live-pill">
+              <span className="mon-live-dot" />
               <span>Live: {todayStr}</span>
             </div>
           )}
@@ -161,37 +161,33 @@ export default function MonitoringPresensiPage() {
 
       {/* ===== Pemisah Tampilan Presensi Resmi vs Presensi Demo (Admin) ===== */}
       {isAdmin && (
-        <div className="flex flex-wrap items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-2xs">
-          <button
-            type="button"
-            onClick={() => setViewMode('OFFICIAL')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'OFFICIAL'
-                ? 'bg-emerald-700 text-white shadow-xs'
-                : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-              }`}
-          >
-            <ShieldCheck size={14} />
-            <span>Presensi Resmi (Operasional)</span>
-          </button>
+        <div className="mon-mode-bar">
+          <div className="mon-mode-tabs">
+            <button
+              type="button"
+              onClick={() => setViewMode('OFFICIAL')}
+              className={`mon-mode-btn ${viewMode === 'OFFICIAL' ? 'is-active' : ''}`}
+            >
+              <ShieldCheck size={15} />
+              <span>Presensi Resmi (Operasional)</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setViewMode('DEMO')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'DEMO'
-                ? 'bg-indigo-700 text-white shadow-xs'
-                : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-              }`}
-          >
-            <FlaskConical size={14} />
-            <span>Presensi Demo (Data Pengujian Terpisah)</span>
-            {demoMonitoring?.stats?.totalDemoPresensi ? (
-              <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-white/20">
-                {demoMonitoring.stats.totalDemoPresensi}
-              </span>
-            ) : null}
-          </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('DEMO')}
+              className={`mon-mode-btn ${viewMode === 'DEMO' ? 'is-demo-active' : ''}`}
+            >
+              <FlaskConical size={15} />
+              <span>Presensi Demo (Data Pengujian Terpisah)</span>
+              {demoMonitoring?.stats?.totalDemoPresensi ? (
+                <span className="mon-mode-count">
+                  {demoMonitoring.stats.totalDemoPresensi}
+                </span>
+              ) : null}
+            </button>
+          </div>
 
-          <span className="ml-auto text-[11px] text-slate-500 px-2 hidden md:inline">
+          <span className="mon-mode-hint">
             {viewMode === 'OFFICIAL'
               ? 'Menampilkan data operasional resmi (data demo dikecualikan).'
               : 'Menampilkan hasil simulasi Demo Mode (tidak memengaruhi rekap resmi).'}
@@ -201,26 +197,24 @@ export default function MonitoringPresensiPage() {
 
       {viewMode === 'DEMO' && isAdmin ? (
         <div className="mon-table-card">
-          <div className="p-4 border-b border-indigo-100 bg-indigo-50/70 flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-2 text-indigo-900 text-xs font-bold">
-              <FlaskConical size={16} className="text-indigo-700" />
+          <div className="mon-demo-header">
+            <div className="mon-demo-title">
+              <FlaskConical size={16} />
               <span>Rekaman Presensi Demo (Terisolasi dari Data Resmi)</span>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-indigo-700 text-white text-[10px] font-bold">
-              LABEL: DEMO MODE
-            </span>
+            <span className="mon-demo-pill">LABEL: DEMO MODE</span>
           </div>
 
           {demoLoading ? (
-            <div className="p-6 space-y-3">
+            <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
               {[1, 2, 3].map((i) => (
                 <div key={i} className="h-11 skeleton rounded-lg" />
               ))}
             </div>
           ) : !demoMonitoring?.demoPresensi?.length ? (
-            <div className="text-center py-12 text-slate-400">
-              <FlaskConical size={40} className="mx-auto mb-2 opacity-30 text-indigo-700" />
-              <p className="text-xs font-semibold text-slate-700">Belum ada data presensi demo yang tercatat</p>
+            <div className="mon-demo-empty">
+              <FlaskConical size={40} className="opacity-40 text-teal-700" />
+              <p className="text-sm font-semibold text-slate-700">Belum ada data presensi demo yang tercatat</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -241,9 +235,7 @@ export default function MonitoringPresensiPage() {
                   {demoMonitoring.demoPresensi.map((p) => (
                     <tr key={p.id}>
                       <td>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold">
-                          DEMO
-                        </span>
+                        <span className="mon-demo-badge">DEMO</span>
                       </td>
                       <td>
                         <p className="font-semibold text-slate-900">{p.user?.name || '-'}</p>
@@ -266,13 +258,13 @@ export default function MonitoringPresensiPage() {
                         <span className={`sesi-badge ${p.jenisPresensi === 'SUBUH' ? 'subuh' : 'malam'}`}>
                           <span>{p.jenisPresensi}</span>
                         </span>
-                        <div className="text-[11px] text-slate-500 mt-0.5">{p.lokasi}</div>
+                        <div className="text-[11px] text-slate-500" style={{ marginTop: 4 }}>{p.lokasi}</div>
                       </td>
                       <td>
-                        <p className="font-mono font-semibold text-indigo-800">
+                        <p className="font-mono font-semibold text-teal-800">
                           {p.simulatedTime || '-'} WIB
                         </p>
-                        <p className="text-[10px] text-slate-400">Waktu Simulasi</p>
+                        <p className="text-[10.5px] text-slate-400">Waktu Simulasi</p>
                       </td>
                       <td className="font-semibold text-emerald-700">{p.jarakMeter ?? '-'} m</td>
                       <td className="font-mono text-[11px] text-slate-600">
@@ -622,78 +614,79 @@ export default function MonitoringPresensiPage() {
             <div className="mon-modal-header">
               <h3 className="mon-modal-title">
                 <ClipboardCheck size={18} className="text-emerald-700" />
-                Rincian Verifikasi Presensi
+                <span>Rincian Verifikasi Presensi</span>
               </h3>
               <button
+                type="button"
                 onClick={() => setSelectedItem(null)}
                 className="mon-modal-close"
                 aria-label="Tutup"
               >
-                <X size={18} />
+                <X size={17} />
               </button>
             </div>
 
             {/* Photo preview */}
-            <div className="mb-3.5">
+            <div className="mon-modal-photo-wrap">
               {selectedItem.fotoWajah || selectedItem.foto_wajah ? (
-                <div className="relative rounded-xl overflow-hidden aspect-square bg-slate-950 border border-slate-200">
+                <div className="mon-modal-photo-frame">
                   <img
                     src={selectedItem.fotoWajah || selectedItem.foto_wajah || ''}
                     alt="Foto Selfie Bukti"
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute bottom-2 left-2 right-2 bg-slate-900/80 backdrop-blur-xs text-white text-[11px] py-1.5 px-3 rounded-lg flex items-center justify-between">
+                  <div className="mon-modal-photo-caption">
                     <span>Foto Selfie Presensi</span>
                     <span className="font-mono">{formatTime(selectedItem.waktu)} WIB</span>
                   </div>
                 </div>
               ) : (
-                <div className="rounded-xl border border-dashed border-slate-200 p-5 text-center bg-slate-50">
+                <div className="mon-modal-qr-empty">
                   <p className="text-xs font-semibold text-slate-700">Presensi Berbasis QR Code</p>
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-400" style={{ marginTop: 4 }}>
                     Check-in tercatat melalui pemindaian QR Code resmi asrama.
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="space-y-2 text-xs text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
-              <div className="flex justify-between py-0.5 border-b border-slate-200/50">
-                <span className="text-slate-500 font-medium">Warga Asrama</span>
-                <span className="font-bold text-slate-900">{selectedItem.user?.name}</span>
+            <div className="mon-modal-details">
+              <div className="mon-modal-detail-row">
+                <span className="mon-modal-detail-key">Warga Asrama</span>
+                <span className="mon-modal-detail-val">{selectedItem.user?.name}</span>
               </div>
-              <div className="flex justify-between py-0.5 border-b border-slate-200/50">
-                <span className="text-slate-500 font-medium">NIM</span>
-                <span className="font-mono text-slate-800 font-semibold">{selectedItem.user?.nim || '-'}</span>
+              <div className="mon-modal-detail-row">
+                <span className="mon-modal-detail-key">NIM</span>
+                <span className="mon-modal-detail-val font-mono">{selectedItem.user?.nim || '-'}</span>
               </div>
-              <div className="flex justify-between py-0.5 border-b border-slate-200/50">
-                <span className="text-slate-500 font-medium">Gedung &amp; Kamar</span>
-                <span className="font-semibold text-slate-800">
+              <div className="mon-modal-detail-row">
+                <span className="mon-modal-detail-key">Gedung &amp; Kamar</span>
+                <span className="mon-modal-detail-val">
                   {selectedItem.user?.gedung?.nama} ({selectedItem.user?.kamar?.nama || '-'})
                 </span>
               </div>
-              <div className="flex justify-between py-0.5 border-b border-slate-200/50">
-                <span className="text-slate-500 font-medium">Waktu &amp; Sesi</span>
-                <span className="font-mono font-semibold text-slate-900">
+              <div className="mon-modal-detail-row">
+                <span className="mon-modal-detail-key">Waktu &amp; Sesi</span>
+                <span className="mon-modal-detail-val font-mono">
                   {formatTime(selectedItem.waktu)} WIB ({selectedItem.jenisPresensi})
                 </span>
               </div>
-              <div className="flex justify-between py-0.5 border-b border-slate-200/50">
-                <span className="text-slate-500 font-medium">Jarak ke Pusat</span>
-                <span className="font-bold text-emerald-800">
+              <div className="mon-modal-detail-row">
+                <span className="mon-modal-detail-key">Jarak ke Pusat</span>
+                <span className="mon-modal-detail-val text-emerald-800">
                   {selectedItem.jarakMeter ?? selectedItem.jarak_meter
                     ? `${selectedItem.jarakMeter ?? selectedItem.jarak_meter} meter`
                     : 'Dalam Radius Terverifikasi'}
                 </span>
               </div>
-              <div className="flex justify-between py-0.5 border-b border-slate-200/50">
-                <span className="text-slate-500 font-medium">Koordinat GPS</span>
-                <span className="font-mono text-[11px] text-slate-700">
+              <div className="mon-modal-detail-row">
+                <span className="mon-modal-detail-key">Koordinat GPS</span>
+                <span className="mon-modal-detail-val font-mono text-[11.5px]">
                   {selectedItem.latitude ? `${selectedItem.latitude.toFixed(5)}, ${selectedItem.longitude.toFixed(5)}` : '-'}
                 </span>
               </div>
-              <div className="flex justify-between py-0.5 items-center">
-                <span className="text-slate-500 font-medium">Status Kehadiran</span>
+              <div className="mon-modal-detail-row">
+                <span className="mon-modal-detail-key">Status Kehadiran</span>
                 <span className={`badge badge-${selectedItem.status.toLowerCase()}`}>
                   {getStatusPresensiLabel(selectedItem.status)}
                 </span>
@@ -701,8 +694,9 @@ export default function MonitoringPresensiPage() {
             </div>
 
             <button
+              type="button"
               onClick={() => setSelectedItem(null)}
-              className="mt-4 w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition-colors"
+              className="mon-modal-close-full"
             >
               Tutup Jendela
             </button>

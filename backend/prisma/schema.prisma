@@ -27,25 +27,29 @@ enum StatusPresensi {
 }
 
 model User {
-  id          String     @id @default(uuid())
-  nama        String
-  nim         String     @unique
-  asal        String
-  nomor_kamar String?
-  jekel       Jekel
-  email       String     @unique
-  password    String
-  role        Role       @default(PENGHUNI)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id                 String     @id @default(uuid())
+  nama               String
+  nim                String     @unique
+  asal               String
+  nomor_kamar        String?
+  jekel              Jekel
+  email              String     @unique
+  password           String
+  role               Role       @default(PENGHUNI)
+  face_registered    Boolean    @default(false)
+  face_registered_at DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
 
-  kamar              Kamar?        @relation(fields: [nomor_kamar], references: [no_kamar])
-  presensi           Presensi[]
-  gedung             Gedung[]
-  demoActivated      DemoSession[] @relation("DemoActivatedBy")
-  demoDeactivated    DemoSession[] @relation("DemoDeactivatedBy")
-  demoAttempts       DemoAttempt[]
-  auditLogs          AuditLog[]
+  kamar                Kamar?                @relation(fields: [nomor_kamar], references: [no_kamar])
+  presensi             Presensi[]
+  gedung               Gedung[]
+  demoActivated        DemoSession[]         @relation("DemoActivatedBy")
+  demoDeactivated      DemoSession[]         @relation("DemoDeactivatedBy")
+  demoAttempts         DemoAttempt[]
+  auditLogs            AuditLog[]
+  faceTemplates        FaceTemplate[]
+  faceVerificationLogs FaceVerificationLog[]
 }
 
 model Gedung {
@@ -88,12 +92,16 @@ model Presensi {
   is_simulated_gps  Boolean        @default(false)
   is_simulated_time Boolean        @default(false)
   simulated_time    String?
+  face_verified     Boolean        @default(false)
+  face_distance     Float?
+  liveness_passed   Boolean        @default(false)
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
-  user              User           @relation(fields: [user_id], references: [id])
-  demo_session      DemoSession?   @relation(fields: [demo_session_id], references: [id], onDelete: SetNull)
-  demo_attempts     DemoAttempt[]
+  user                 User                  @relation(fields: [user_id], references: [id])
+  demo_session         DemoSession?          @relation(fields: [demo_session_id], references: [id], onDelete: SetNull)
+  demo_attempts        DemoAttempt[]
+  faceVerificationLogs FaceVerificationLog[]
 }
 
 model DemoSession {
@@ -159,4 +167,51 @@ model AuditLog {
   createdAt   DateTime @default(now())
 
   actor       User?    @relation(fields: [actor_id], references: [id], onDelete: SetNull)
+}
+
+model FaceTemplate {
+  id                  String    @id @default(uuid())
+  user_id             String
+  embedding_encrypted String
+  embedding_dim       Int       @default(128)
+  model_version       String    @default("face-api-128d-v1")
+  quality_score       Float?
+  is_active           Boolean   @default(true)
+  registration_type   String    @default("INITIAL")
+  liveness_passed     Boolean   @default(true)
+  liveness_method     String?
+  registered_at       DateTime  @default(now())
+  deactivated_at      DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  user             User                  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  verificationLogs FaceVerificationLog[]
+
+  @@index([user_id, is_active])
+}
+
+model FaceVerificationLog {
+  id               String   @id @default(uuid())
+  user_id          String
+  face_template_id String?
+  presensi_id      String?
+  action_type      String
+  matched          Boolean
+  distance         Float?
+  similarity       Float?
+  threshold        Float    @default(0.52)
+  liveness_passed  Boolean  @default(false)
+  liveness_score   Float?
+  liveness_detail  Json?
+  status           String
+  reason           String?
+  ip_address       String?
+  createdAt        DateTime @default(now())
+
+  user         User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  faceTemplate FaceTemplate? @relation(fields: [face_template_id], references: [id], onDelete: SetNull)
+  presensi     Presensi?     @relation(fields: [presensi_id], references: [id], onDelete: SetNull)
+
+  @@index([user_id, createdAt])
 }

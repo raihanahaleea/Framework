@@ -231,20 +231,38 @@ export default function LeaveApprovalPage() {
         <div className="lapp-modal-overlay" onClick={() => setActionModal(null)}>
           <div className="lapp-modal-card animate-fade-in" onClick={(e) => e.stopPropagation()}>
             <div className="lapp-modal-header">
-              <h3 className="lapp-modal-title">
-                {actionModal.action === 'DISETUJUI' ? 'Setujui Permohonan Izin' : 'Tolak Permohonan Izin'}
-              </h3>
-              <button onClick={() => setActionModal(null)} className="text-slate-400 hover:text-slate-700">
+              <div className="lapp-modal-title-wrap">
+                <div className={`lapp-modal-icon ${actionModal.action === 'DITOLAK' ? 'is-reject' : ''}`}>
+                  {actionModal.action === 'DISETUJUI' ? <CheckCircle size={19} /> : <XCircle size={19} />}
+                </div>
+                <div>
+                  <h3 className="lapp-modal-title">
+                    {actionModal.action === 'DISETUJUI' ? 'Setujui Permohonan Izin' : 'Tolak Permohonan Izin'}
+                  </h3>
+                  <p className="lapp-modal-subtitle">
+                    {actionModal.action === 'DISETUJUI'
+                      ? 'Berikan catatan arahan sebelum menyetujui izin.'
+                      : 'Berikan alasan penolakan agar penghuni mengetahui tindak lanjutnya.'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActionModal(null)}
+                className="lapp-modal-close"
+                aria-label="Tutup modal"
+              >
                 <X size={17} />
               </button>
             </div>
 
-            <p className="text-xs text-slate-500 mb-3.5">
-              Konfirmasi status perizinan untuk <strong>{actionModal.item.user?.name}</strong> (NIM: {actionModal.item.user?.nim || '-'})
-            </p>
+            <div className="lapp-modal-applicant">
+              Konfirmasi status perizinan untuk <strong>{actionModal.item.user?.name}</strong> (NIM:{' '}
+              <span className="font-mono">{actionModal.item.user?.nim || '-'}</span>)
+            </div>
 
-            <div className="mb-4">
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+            <div className="lapp-modal-field">
+              <label className="lapp-modal-label">
                 Catatan Arahan / Alasan Keputusan (Opsional):
               </label>
               <textarea
@@ -252,15 +270,15 @@ export default function LeaveApprovalPage() {
                 value={catatan}
                 onChange={(e) => setCatatan(e.target.value)}
                 placeholder="Tuliskan catatan atau instruksi bagi penghuni..."
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:bg-white focus:outline-none focus:border-emerald-700"
+                className="lapp-modal-textarea"
               />
             </div>
 
-            <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+            <div className="lapp-modal-footer">
               <button
                 type="button"
                 onClick={() => setActionModal(null)}
-                className="flex-1 py-2 border border-slate-300 text-slate-700 rounded-xl font-semibold text-xs hover:bg-slate-50"
+                className="lapp-modal-btn-cancel"
               >
                 Batal
               </button>
@@ -268,10 +286,11 @@ export default function LeaveApprovalPage() {
                 type="button"
                 disabled={submitting}
                 onClick={handleDecision}
-                className={`flex-1 py-2 text-white rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${actionModal.action === 'DISETUJUI' ? 'bg-emerald-800 hover:bg-emerald-700' : 'bg-red-700 hover:bg-red-800'
-                  }`}
+                className={`lapp-modal-btn-confirm ${
+                  actionModal.action === 'DISETUJUI' ? 'is-approve' : 'is-reject'
+                }`}
               >
-                {submitting ? <Loader2 size={13} className="animate-spin" /> : 'Konfirmasi Keputusan'}
+                {submitting ? <Loader2 size={14} className="animate-spin" /> : 'Konfirmasi Keputusan'}
               </button>
             </div>
           </div>
@@ -283,47 +302,70 @@ export default function LeaveApprovalPage() {
         <div className="lapp-modal-overlay" onClick={() => setSelected(null)}>
           <div className="lapp-modal-card animate-fade-in" onClick={(e) => e.stopPropagation()}>
             <div className="lapp-modal-header">
-              <h3 className="lapp-modal-title flex items-center gap-1.5">
-                <FileText size={17} className="text-emerald-700" />
-                Rincian Permohonan Izin
-              </h3>
-              <button onClick={() => setSelected(null)} className="text-slate-400 hover:text-slate-700">
+              <div className="lapp-modal-title-wrap">
+                <div className="lapp-modal-icon">
+                  <FileText size={19} />
+                </div>
+                <div>
+                  <h3 className="lapp-modal-title">Rincian Permohonan Izin</h3>
+                  <p className="lapp-modal-subtitle">Informasi lengkap pengajuan izin warga asrama.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                className="lapp-modal-close"
+                aria-label="Tutup modal"
+              >
                 <X size={17} />
               </button>
             </div>
 
-            <div className="space-y-2.5 text-xs text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
-              <div className="flex justify-between py-1 border-b border-slate-200/60">
-                <span className="text-slate-500 font-medium">Pemohon</span>
-                <span className="font-bold text-slate-900">{selected.user?.name} ({selected.user?.nim})</span>
+            <div className="lapp-detail-panel">
+              <div className="lapp-detail-row">
+                <span className="lapp-detail-key">Pemohon</span>
+                <span className="lapp-detail-val">
+                  {selected.user?.name} ({selected.user?.nim || '-'})
+                </span>
               </div>
-              <div className="flex justify-between py-1 border-b border-slate-200/60">
-                <span className="text-slate-500 font-medium">Jenis Izin</span>
-                <span className="font-semibold text-slate-900">{selected.jenisIzin}</span>
+              <div className="lapp-detail-row">
+                <span className="lapp-detail-key">Jenis Izin</span>
+                <span className="lapp-detail-val">{selected.jenisIzin}</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-slate-200/60">
-                <span className="text-slate-500 font-medium">Periode Izin</span>
-                <span className="text-slate-900 font-semibold">{formatDate(selected.tanggalMulai)} &ndash; {formatDate(selected.tanggalSelesai)}</span>
+              <div className="lapp-detail-row">
+                <span className="lapp-detail-key">Periode Izin</span>
+                <span className="lapp-detail-val">
+                  {formatDate(selected.tanggalMulai)} &ndash; {formatDate(selected.tanggalSelesai)}
+                </span>
               </div>
-              <div className="flex justify-between py-1 border-b border-slate-200/60 items-center">
-                <span className="text-slate-500 font-medium">Status</span>
+              <div className="lapp-detail-row">
+                <span className="lapp-detail-key">Status</span>
                 <div>{statusBadge(selected.status)}</div>
               </div>
-              <div>
-                <span className="text-slate-500 text-[11px] font-bold block mb-1">Alasan Permohonan:</span>
-                <p className="text-slate-800 bg-white p-2.5 rounded-lg border border-slate-200 leading-relaxed">{selected.alasan}</p>
+
+              <div className="lapp-detail-section">
+                <span className="lapp-detail-section-label">Alasan Permohonan</span>
+                <p className="lapp-detail-note">{selected.alasan}</p>
               </div>
+
               {selected.catatanFasil && (
-                <div>
-                  <span className="text-slate-500 text-[11px] font-bold block mb-1">Catatan Petugas:</span>
-                  <p className="text-emerald-800 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200 leading-relaxed">{selected.catatanFasil}</p>
+                <div className="lapp-detail-section">
+                  <span className="lapp-detail-section-label">Catatan Petugas</span>
+                  <p
+                    className={`lapp-detail-note ${
+                      selected.status === 'DITOLAK' ? 'is-rejected' : 'is-approved'
+                    }`}
+                  >
+                    {selected.catatanFasil}
+                  </p>
                 </div>
               )}
             </div>
 
             <button
+              type="button"
               onClick={() => setSelected(null)}
-              className="mt-4 w-full py-2.5 bg-slate-100 text-slate-700 rounded-xl font-bold text-xs hover:bg-slate-200 transition-colors"
+              className="lapp-modal-close-full"
             >
               Tutup
             </button>

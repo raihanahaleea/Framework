@@ -369,9 +369,9 @@
 .lapp-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   z-index: 50;
   display: flex;
   align-items: center;
@@ -381,29 +381,295 @@
 
 .lapp-modal-card {
   background: #ffffff;
-  border-radius: 18px;
-  max-width: 460px;
+  border-radius: 20px;
+  max-width: 500px;
   width: 100%;
-  padding: 24px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 26px 28px;
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.22);
   border: 1px solid #e2e8f0;
 }
 
 .lapp-modal-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding-bottom: 16px;
   border-bottom: 1px solid #f1f5f9;
 }
 
+.lapp-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lapp-modal-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lapp-modal-icon.is-reject {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
 .lapp-modal-title {
-  font-size: 15.5px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: 0;
   color: #0f172a;
   margin: 0;
+  line-height: 1.3;
+}
+
+.lapp-modal-subtitle {
+  font-size: 12px;
+  color: #64748b;
+  margin: 3px 0 0 0;
+  line-height: 1.45;
+}
+
+.lapp-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.lapp-modal-close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+/* Action Modal Content */
+.lapp-modal-applicant {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 13px 16px;
+  margin-bottom: 18px;
+  font-size: 12.5px;
+  color: #334155;
+  line-height: 1.55;
+}
+
+.lapp-modal-applicant strong {
+  color: #0f172a;
+}
+
+.lapp-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.lapp-modal-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.lapp-modal-textarea {
+  width: 100%;
+  padding: 11px 14px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 11px;
+  font-size: 13px;
+  color: #0f172a;
+  line-height: 1.55;
+  resize: vertical;
+  outline: none;
+  transition: all 0.15s ease;
+}
+
+.lapp-modal-textarea::placeholder {
+  color: #94a3b8;
+}
+
+.lapp-modal-textarea:focus {
+  background: #ffffff;
+  border-color: #047857;
+  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+}
+
+.lapp-modal-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.lapp-modal-btn-cancel {
+  flex: 1;
+  padding: 11px 16px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.lapp-modal-btn-cancel:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.lapp-modal-btn-confirm {
+  flex: 1.3;
+  padding: 11px 18px;
+  border: none;
+  color: #ffffff;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: all 0.15s ease;
+}
+
+.lapp-modal-btn-confirm.is-approve {
+  background: linear-gradient(135deg, #065f46 0%, #047857 100%);
+  box-shadow: 0 2px 8px rgba(4, 120, 87, 0.22);
+}
+
+.lapp-modal-btn-confirm.is-approve:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(4, 120, 87, 0.28);
+}
+
+.lapp-modal-btn-confirm.is-reject {
+  background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%);
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.2);
+}
+
+.lapp-modal-btn-confirm.is-reject:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28);
+}
+
+.lapp-modal-btn-confirm:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Detail Modal Content */
+.lapp-detail-panel {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lapp-detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 12.5px;
+}
+
+.lapp-detail-key {
+  color: #64748b;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.lapp-detail-val {
+  color: #0f172a;
+  font-weight: 700;
+  text-align: right;
+}
+
+.lapp-detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lapp-detail-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.lapp-detail-note {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  color: #1e293b;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.lapp-detail-note.is-approved {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+.lapp-detail-note.is-rejected {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.lapp-modal-close-full {
+  margin-top: 18px;
+  width: 100%;
+  padding: 11px 16px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.lapp-modal-close-full:hover {
+  background: #e2e8f0;
+  color: #0f172a;
 }
 
 /* Responsive */
@@ -426,5 +692,24 @@
   .lapp-item-actions button {
     flex: 1;
     justify-content: center;
+  }
+  .lapp-modal-card {
+    padding: 20px 18px;
+    border-radius: 16px;
+  }
+  .lapp-detail-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .lapp-detail-val {
+    text-align: left;
+  }
+  .lapp-modal-footer {
+    flex-direction: column-reverse;
+  }
+  .lapp-modal-btn-cancel,
+  .lapp-modal-btn-confirm {
+    width: 100%;
   }
 }

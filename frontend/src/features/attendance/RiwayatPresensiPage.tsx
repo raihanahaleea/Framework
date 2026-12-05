@@ -1,15 +1,21 @@
 import { useEffect, useState } from 'react';
-import { History, Sun, Moon, Filter, Search, Download, ChevronLeft, ChevronRight, Camera, X, ShieldCheck, FlaskConical } from 'lucide-react';
+import { History, Sun, Moon, Filter, Search, Download, ChevronLeft, ChevronRight, Camera, X, ShieldCheck, FlaskConical, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import api from '../../lib/api';
+import { useAuth } from '../../hooks/useAuth';
 import { formatDate, formatTime, getStatusPresensiLabel } from '../../lib/utils';
 import type { Presensi, PaginatedResponse } from '../../types';
 import './RiwayatPresensiPage.css';
 
 export default function RiwayatPresensiPage() {
+  const { user } = useAuth();
   const [viewMode, setViewMode] = useState<'OFFICIAL' | 'DEMO'>('OFFICIAL');
   const [data, setData] = useState<Presensi[]>([]);
   const [meta, setMeta] = useState({ total: 0, page: 1, limit: 10, totalPages: 0 });
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [filters, setFilters] = useState({ tanggalMulai: '', tanggalSelesai: '', jenisPresensi: '' });
   const [selectedItem, setSelectedItem] = useState<(Presensi & { isDemo?: boolean; simulatedTime?: string; lokasi?: string }) | null>(null);
 
@@ -27,12 +33,162 @@ export default function RiwayatPresensiPage() {
 
       const endpoint = viewMode === 'DEMO' ? '/demo/my-history' : '/attendance/me';
       const res = await api.get<PaginatedResponse<Presensi>>(endpoint, { params });
-      setData(res.data.data);
-      setMeta(res.data.meta);
+      setData(res.data.data || []);
+      setMeta(res.data.meta || { total: 0, page: 1, limit: 10, totalPages: 0 });
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleExportPDF = async () => {
+    setExporting(true);
+    try {
+      const params: any = { page: 1, limit: 1000 };
+      if (filters.tanggalMulai) params.tanggalMulai = filters.tanggalMulai;
+      if (filters.tanggalSelesai) params.tanggalSelesai = filters.tanggalSelesai;
+      if (filters.jenisPresensi) params.jenisPresensi = filters.jenisPresensi;
+
+      const endpoint = viewMode === 'DEMO' ? '/demo/my-history' : '/attendance/me';
+      const res = await api.get<PaginatedResponse<Presensi>>(endpoint, { params });
+      const rowsData = res.data?.data?.length ? res.data.data : data;
+
+      if (!rowsData || rowsData.length === 0) {
+        toast.info('Tidak ada data riwayat presensi untuk diekspor.');
+        return;
+      }
+
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+
+      // Header Banner Strip
+      doc.setFillColor(4, 120, 87);
+      doc.rect(0, 0, pageWidth, 24, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text('SISTEM INFORMASI PRESENSI ASRAMA (SIPRESMA)', 14, 10);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.text('UPT Asrama Mahasiswa Universitas Andalas', 14, 16.5);
+
+      const modeTitle =
+        viewMode === 'DEMO'
+          ? 'LAPORAN RIWAYAT SIMULASI DEMO PRESENSI'
+          : 'LAPORAN RIWAYAT PRESENSI RESMI PENGHUNI';
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text(modeTitle, pageWidth - 14, 13, { align: 'right' });
+
+      // Resident & Filter Metadata
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Nama Penghuni', 14, 33);
+      doc.text('NIM', 14, 39);
+      doc.text('Gedung / Kamar', 14, 45);
+
+      doc.setFont('helvetica', 'normal');
+      doc.text(`: ${user?.name || '-'}`, 46, 33);
+      doc.text(`: ${user?.nim || '-'}`, 46, 39);
+      const roomLabel = user?.gedung?.nama
+        ? `${user.gedung.nama}${user.kamar?.nama ? ` (${user.kamar.nama})` : ''}`
+        : user?.kamar?.nama || '-';
+      doc.text(`: ${roomLabel}`, 46, 45);
+
+      const periodeText =
+        filters.tanggalMulai || filters.tanggalSelesai
+          ? `${filters.tanggalMulai || 'Awal'} s/d ${filters.tanggalSelesai || 'Sekarang'}`
+          : 'Semua Periode';
+      const sesiText = filters.jenisPresensi ? `Sesi ${filters.jenisPresensi}` : 'Semua Sesi';
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('Periode Filter', 155, 33);
+      doc.text('Sesi Presensi', 155, 39);
+      doc.text('Tanggal Cetak', 155, 45);
+
+      doc.setFont('helvetica', 'normal');
+      doc.text(`: ${periodeText}`, 185, 33);
+      doc.text(`: ${sesiText}`, 185, 39);
+      doc.text(`: ${formatDate(new Date())} (${formatTime(new Date())} WIB)`, 185, 45);
+
+      const tableRows = rowsData.map((item, idx) => {
+        const distance = item.jarakMeter ?? item.jarak_meter;
+        const waktuStr =
+          viewMode === 'DEMO' && (item as any).simulatedTime
+            ? `${(item as any).simulatedTime} WIB (Simulasi)`
+            : `${formatTime(item.waktu)} WIB`;
+        const coordsStr = item.latitude ? `${item.latitude.toFixed(5)}, ${item.longitude.toFixed(5)}` : '-';
+        const lokasiStr =
+          (item as any).lokasi || (item.jenisPresensi === 'SUBUH' ? 'Masjid Nurul Ilmi UNAND' : 'Asrama UNAND');
+
+        return [
+          idx + 1,
+          formatDate(item.tanggalPresensi),
+          `${item.jenisPresensi === 'SUBUH' ? 'Subuh' : 'Malam'}${viewMode === 'DEMO' ? ' (DEMO)' : ''}`,
+          waktuStr,
+          lokasiStr,
+          distance !== undefined && distance !== null ? `${distance} m` : 'Dalam Radius',
+          coordsStr,
+          getStatusPresensiLabel(item.status),
+        ];
+      });
+
+      autoTable(doc, {
+        startY: 51,
+        head: [['No', 'Tanggal Presensi', 'Sesi', 'Waktu Check-In', 'Lokasi', 'Jarak', 'Koordinat GPS', 'Status']],
+        body: tableRows,
+        theme: 'grid',
+        styles: {
+          font: 'helvetica',
+          fontSize: 8.5,
+          cellPadding: 3,
+          textColor: [30, 41, 59],
+          lineColor: [226, 232, 240],
+          lineWidth: 0.25,
+        },
+        headStyles: {
+          fillColor: viewMode === 'DEMO' ? [15, 118, 110] : [4, 120, 87],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          halign: 'left',
+        },
+        alternateRowStyles: {
+          fillColor: [248, 250, 252],
+        },
+        columnStyles: {
+          0: { halign: 'center', cellWidth: 11 },
+          2: { cellWidth: 26 },
+          5: { halign: 'right', cellWidth: 22 },
+          7: { halign: 'center', cellWidth: 24, fontStyle: 'bold' },
+        },
+        didDrawPage: (hookData) => {
+          const pageCount = doc.getNumberOfPages();
+          const pageHeight = doc.internal.pageSize.getHeight();
+          doc.setFontSize(8);
+          doc.setTextColor(100, 116, 139);
+          const footerNote =
+            viewMode === 'DEMO'
+              ? 'Catatan: Dokumen ini berisi data simulasi Demo Mode dan tidak memengaruhi kehadiran resmi.'
+              : 'Dokumen dicetak otomatis melalui Sistem Informasi Presensi Asrama (SIPRESMA) UNAND.';
+          doc.text(footerNote, 14, pageHeight - 8);
+          doc.text(`Halaman ${hookData.pageNumber} dari ${pageCount}`, pageWidth - 14, pageHeight - 8, {
+            align: 'right',
+          });
+        },
+      });
+
+      const prefix = viewMode === 'DEMO' ? 'riwayat_simulasi_demo' : 'riwayat_presensi_resmi';
+      doc.save(`${prefix}_${new Date().toISOString().split('T')[0]}.pdf`);
+      toast.success(`Berhasil mengekspor ${rowsData.length} data riwayat presensi ke PDF.`);
+    } catch (err) {
+      console.error('Export PDF failed:', err);
+      toast.error('Gagal mengekspor data riwayat presensi ke PDF.');
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -49,52 +205,53 @@ export default function RiwayatPresensiPage() {
             <p className="page-subtitle">Daftar rekaman kehadiran presensi foto selfie dan validasi geofence Anda di asrama</p>
           </div>
           <div className="riwayat-header-actions">
-            <button className="btn-outline" style={{ fontSize: 11.5 }}>
-              <Download size={14} />
-              Ekspor Data
+            <button
+              type="button"
+              onClick={handleExportPDF}
+              disabled={exporting || loading}
+              className="btn-outline"
+              style={{ fontSize: 11.5 }}
+              title="Unduh riwayat presensi dalam format PDF"
+            >
+              {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+              <span>{exporting ? 'Menyiapkan PDF...' : 'Ekspor Data (PDF)'}</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* Mode Switcher Tabs: Resmi vs Demo */}
-      <div className="flex flex-wrap items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-2xs">
-        <button
-          type="button"
-          onClick={() => {
-            setViewMode('OFFICIAL');
-            setMeta((m) => ({ ...m, page: 1 }));
-          }}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-            viewMode === 'OFFICIAL'
-              ? 'bg-emerald-700 text-white shadow-xs'
-              : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <ShieldCheck size={14} />
-          <span>Riwayat Presensi Resmi</span>
-        </button>
+      <div className="riwayat-mode-bar">
+        <div className="riwayat-mode-tabs">
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('OFFICIAL');
+              setMeta((m) => ({ ...m, page: 1 }));
+            }}
+            className={`riwayat-mode-btn ${viewMode === 'OFFICIAL' ? 'is-active' : ''}`}
+          >
+            <ShieldCheck size={15} />
+            <span>Riwayat Presensi Resmi</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setViewMode('DEMO');
-            setMeta((m) => ({ ...m, page: 1 }));
-          }}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-            viewMode === 'DEMO'
-              ? 'bg-indigo-700 text-white shadow-xs'
-              : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <FlaskConical size={14} />
-          <span>Riwayat Simulasi Demo</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('DEMO');
+              setMeta((m) => ({ ...m, page: 1 }));
+            }}
+            className={`riwayat-mode-btn ${viewMode === 'DEMO' ? 'is-demo-active' : ''}`}
+          >
+            <FlaskConical size={15} />
+            <span>Riwayat Simulasi Demo</span>
+          </button>
+        </div>
 
-        <span className="ml-auto text-[11px] text-slate-500 px-2 hidden md:inline">
+        <span className="riwayat-mode-hint">
           {viewMode === 'OFFICIAL'
             ? 'Menampilkan riwayat kehadiran operasional resmi.'
-            : 'Menampilkan hasil simulasi Demo Mode pribadi (tidak memengaruhi kehadiran resmi).'}
+            : 'Menampilkan hasil simulasi Demo Mode pribadi (terpisah dari data resmi).'}
         </span>
       </div>
 
@@ -200,18 +357,18 @@ export default function RiwayatPresensiPage() {
                         {photo ? (
                           <div
                             onClick={() => setSelectedItem(item)}
-                            className="cursor-pointer group relative w-10 h-10 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 flex items-center justify-center shadow-2xs hover:border-emerald-600 transition-all"
+                            className="riwayat-thumb-box"
                             title="Klik untuk memperbesar bukti foto"
                           >
                             <img
                               src={photo}
                               alt="Bukti Absensi"
-                              className="w-full h-full object-cover group-hover:scale-110 transition-transform"
+                              className="w-full h-full object-cover"
                             />
                           </div>
                         ) : (
                           <span
-                            className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded"
+                            className="riwayat-qr-tag"
                             title="Data absensi lama menggunakan QR Code"
                           >
                             QR Code
@@ -226,13 +383,11 @@ export default function RiwayatPresensiPage() {
                           {item.jenisPresensi === 'SUBUH' ? (
                             <Sun size={13} style={{ color: '#f59e0b' }} />
                           ) : (
-                            <Moon size={13} style={{ color: '#6366f1' }} />
+                            <Moon size={13} style={{ color: '#047857' }} />
                           )}
                           {item.jenisPresensi === 'SUBUH' ? 'Subuh' : 'Malam'}
                           {viewMode === 'DEMO' && (
-                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9.5px] font-bold">
-                              DEMO
-                            </span>
+                            <span className="riwayat-demo-badge">DEMO</span>
                           )}
                         </span>
                       </td>
@@ -306,44 +461,45 @@ export default function RiwayatPresensiPage() {
       {/* Detail Modal with Selfie Photo */}
       {selectedItem && (
         <div
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-2xs z-50 flex items-center justify-center p-4 animate-fade-in"
+          className="riwayat-modal-backdrop animate-fade-in"
           onClick={() => setSelectedItem(null)}
         >
           <div
-            className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200"
+            className="riwayat-modal-card"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <div className="riwayat-modal-head">
+              <h3 className="riwayat-modal-title">
                 <Camera size={16} className="text-emerald-700" />
-                Bukti Presensi Kehadiran
+                <span>Bukti Presensi Kehadiran</span>
               </h3>
               <button
+                type="button"
                 onClick={() => setSelectedItem(null)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100"
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
-                <X size={16} />
+                <X size={17} />
               </button>
             </div>
 
             {/* Photo preview container */}
-            <div className="mb-4">
+            <div className="riwayat-modal-photo-wrap">
               {selectedItem.fotoWajah || selectedItem.foto_wajah ? (
-                <div className="relative rounded-xl overflow-hidden aspect-square bg-slate-950 border border-slate-200">
+                <div className="riwayat-modal-photo-frame">
                   <img
                     src={selectedItem.fotoWajah || selectedItem.foto_wajah || ''}
                     alt="Bukti Selfie"
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute bottom-2 left-2 right-2 bg-slate-900/75 backdrop-blur-xs text-white text-[11px] py-1 px-2.5 rounded-lg flex items-center justify-between">
+                  <div className="riwayat-modal-photo-overlay">
                     <span>Foto Selfie Langsung</span>
                     <span className="font-mono">{formatTime(selectedItem.waktu)} WIB</span>
                   </div>
                 </div>
               ) : (
-                <div className="rounded-xl border-2 border-dashed border-slate-200 p-6 text-center bg-slate-50">
+                <div className="rounded-xl border-2 border-dashed border-slate-200 text-center bg-slate-50" style={{ padding: 20 }}>
                   <p className="text-xs font-medium text-slate-600">Presensi QR Code (Data Lama)</p>
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-400" style={{ marginTop: 4 }}>
                     Rekaman presensi ini diverifikasi menggunakan mekanisme QR Code sebelum fitur kamera selfie diaktifkan.
                   </p>
                 </div>
@@ -351,18 +507,18 @@ export default function RiwayatPresensiPage() {
             </div>
 
             {/* Info details */}
-            <div className="space-y-2 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">
-              <div className="flex justify-between py-0.5">
+            <div className="riwayat-modal-details">
+              <div className="riwayat-modal-detail-row">
                 <span className="text-slate-500">Tanggal &amp; Sesi</span>
                 <span className="font-semibold text-slate-900">
                   {formatDate(selectedItem.tanggalPresensi)} ({selectedItem.jenisPresensi})
                 </span>
               </div>
-              <div className="flex justify-between py-0.5">
+              <div className="riwayat-modal-detail-row">
                 <span className="text-slate-500">Waktu Validasi</span>
                 <span className="font-mono text-slate-900">{formatTime(selectedItem.waktu)} WIB</span>
               </div>
-              <div className="flex justify-between py-0.5">
+              <div className="riwayat-modal-detail-row">
                 <span className="text-slate-500">Jarak ke Asrama</span>
                 <span className="font-semibold text-emerald-800">
                   {selectedItem.jarakMeter ?? selectedItem.jarak_meter
@@ -370,13 +526,13 @@ export default function RiwayatPresensiPage() {
                     : 'Dalam Radius Terverifikasi'}
                 </span>
               </div>
-              <div className="flex justify-between py-0.5">
+              <div className="riwayat-modal-detail-row">
                 <span className="text-slate-500">Koordinat GPS</span>
                 <span className="font-mono text-[11px] text-slate-600">
                   {selectedItem.latitude ? `${selectedItem.latitude.toFixed(5)}, ${selectedItem.longitude.toFixed(5)}` : '-'}
                 </span>
               </div>
-              <div className="flex justify-between py-0.5">
+              <div className="riwayat-modal-detail-row">
                 <span className="text-slate-500">Status</span>
                 <span className={`status-badge ${selectedItem.status.toLowerCase()}`}>
                   {getStatusPresensiLabel(selectedItem.status)}
@@ -385,8 +541,9 @@ export default function RiwayatPresensiPage() {
             </div>
 
             <button
+              type="button"
               onClick={() => setSelectedItem(null)}
-              className="mt-4 w-full py-2 bg-slate-100 text-slate-700 rounded-xl font-medium text-xs hover:bg-slate-200 transition-colors"
+              className="riwayat-modal-close-btn"
             >
               Tutup
             </button>
