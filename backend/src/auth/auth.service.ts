@@ -1,10 +1,11 @@
 // src/auth/auth.service.ts
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
 import * as bcrypt from 'bcrypt';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 @Injectable()
 export class AuthService {
@@ -24,8 +25,15 @@ export class AuthService {
     if (!identifier) {
       throw new UnauthorizedException('Email atau NIM wajib diisi');
     }
-    const user = await this.validateUser(identifier, dto.password);
-    if (!user) throw new UnauthorizedException('Kredensial tidak valid. Silakan periksa kembali email/NIM dan kata sandi Anda.');
+    const foundUser = await this.usersService.findByIdentifier(identifier);
+    if (!foundUser) {
+      throw new UnauthorizedException('Email atau NIM tidak terdaftar dalam sistem.');
+    }
+    const isPasswordMatch = await bcrypt.compare(dto.password, foundUser.password);
+    if (!isPasswordMatch) {
+      throw new UnauthorizedException('Kata sandi yang Anda masukkan salah. Silakan periksa kembali kata sandi Anda.');
+    }
+    const { password: _pwd, ...user } = foundUser;
 
     const payload = { sub: user.id, email: user.email, role: user.role };
     const token = this.jwt.sign(payload);
@@ -122,6 +130,30 @@ export class AuthService {
     const created = await this.usersService.create({ ...dto, password: hash } as any);
     const { password, ...result } = created;
     return result;
+  }
+
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.usersService.findOne(userId);
+
+    if (dto.confirmPassword !== undefined && dto.newPassword !== dto.confirmPassword) {
+      throw new BadRequestException('Konfirmasi kata sandi baru tidak cocok');
+    }
+
+    const isOldPasswordValid = await bcrypt.compare(dto.oldPassword, user.password);
+    if (!isOldPasswordValid) {
+      throw new BadRequestException('Kata sandi saat ini tidak sesuai');
+    }
+
+    if (dto.newPassword === dto.oldPassword) {
+      throw new BadRequestException('Kata sandi baru tidak boleh sama dengan kata sandi saat ini');
+    }
+
+    const hashedPassword = await bcrypt.hash(dto.newPassword, 10);
+    await this.usersService.update(user.id, { password: hashedPassword } as any);
+
+    return {
+      message: 'Kata sandi berhasil diperbarui. Silakan gunakan kata sandi baru saat login berikutnya.',
+    };
   }
 }
 

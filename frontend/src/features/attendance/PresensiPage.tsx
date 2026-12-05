@@ -510,19 +510,21 @@ export default function PresensiPage() {
   if (isDemoAvailable && useDemoView && demoStatus) {
     return (
       <div className="presensi-page animate-fade-in">
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-indigo-200 shadow-2xs">
-          <div className="flex items-center gap-2 text-xs font-bold text-indigo-800 px-2">
-            <FlaskConical size={15} />
+        <div className="presensi-mode-bar">
+          <div className="presensi-mode-label">
+            <span className="presensi-mode-label-icon">
+              <FlaskConical size={14} />
+            </span>
             <span>Pilih Lingkungan Presensi:</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="presensi-mode-actions">
             <button
               type="button"
               onClick={() => {
                 stopCamera();
                 setUseDemoView(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+              className="presensi-mode-btn is-active"
             >
               <FlaskConical size={13} />
               <span>Simulasi Demo Mode</span>
@@ -530,7 +532,7 @@ export default function PresensiPage() {
             <button
               type="button"
               onClick={() => setUseDemoView(false)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+              className="presensi-mode-btn"
             >
               <Shield size={13} />
               <span>Presensi Operasional Resmi</span>
@@ -553,22 +555,26 @@ export default function PresensiPage() {
   return (
     <div className="presensi-page animate-fade-in">
       {isDemoAvailable && (
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-indigo-50 p-2.5 rounded-xl border border-indigo-200">
-          <div className="flex items-center gap-2 text-xs font-semibold text-indigo-900 px-2">
-            <FlaskConical size={15} className="text-indigo-700" />
-            <span>Demo Mode sedang aktif di sistem! Anda sedang melihat mode Operasional Resmi.</span>
+        <div className="presensi-mode-bar">
+          <div className="presensi-mode-label">
+            <span className="presensi-mode-label-icon">
+              <FlaskConical size={14} />
+            </span>
+            <span>Demo Mode aktif di sistem. Anda sedang melihat Presensi Operasional Resmi.</span>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              stopCamera();
-              setUseDemoView(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold cursor-pointer"
-          >
-            <FlaskConical size={13} />
-            <span>Buka Simulasi Demo Mode</span>
-          </button>
+          <div className="presensi-mode-actions">
+            <button
+              type="button"
+              onClick={() => {
+                stopCamera();
+                setUseDemoView(true);
+              }}
+              className="presensi-mode-btn is-active"
+            >
+              <FlaskConical size={13} />
+              <span>Buka Simulasi Demo Mode</span>
+            </button>
+          </div>
         </div>
       )}
       {/* Hidden canvas used for capturing photo */}

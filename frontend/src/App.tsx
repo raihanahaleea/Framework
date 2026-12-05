@@ -26,7 +26,6 @@ import SettingsPage from './features/settings/SettingsPage';
 import AuditLogsPage from './features/audit-logs/AuditLogsPage';
 import ProfilePage from './features/profile/ProfilePage';
 import DemoModePage from './features/demo/DemoModePage';
-import FasilDemoPresensiPage from './features/demo/FasilDemoPresensiPage';
 
 // Root redirect based on authentication and role
 function RootRedirect() {
@@ -104,7 +103,7 @@ export default function App() {
               <Route path="penghuni" element={<ResidentsPage />} />
               <Route path="presensi" element={<MonitoringPresensiPage />} />
               <Route path="riwayat-presensi" element={<MonitoringPresensiPage />} />
-              <Route path="demo-presensi" element={<FasilDemoPresensiPage />} />
+              <Route path="demo-presensi" element={<Navigate to="/fasil/dashboard" replace />} />
               <Route path="pengajuan-izin" element={<LeaveApprovalPage />} />
               <Route path="profil" element={<ProfilePage />} />
             </Route>

@@ -73,6 +73,12 @@ api.interceptors.response.use(
     }
 
     if (error.response?.status === 401) {
+      const isAuthEndpoint =
+        config?.url?.includes('/auth/login') || config?.url?.includes('/auth/register');
+      if (isAuthEndpoint || window.location.pathname === '/login') {
+        return Promise.reject(error);
+      }
+
       const token = sessionStorage.getItem('accessToken');
       if (token && token.startsWith('mock-')) {
         // If it's a mock token, don't clear unless intentional

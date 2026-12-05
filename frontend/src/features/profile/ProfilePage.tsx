@@ -21,26 +21,41 @@ export default function ProfilePage() {
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pwForm.newPassword !== pwForm.confirm) {
-      toast.error('Konfirmasi kata sandi tidak cocok');
+    if (!pwForm.oldPassword) {
+      toast.error('Kata sandi saat ini wajib diisi');
       return;
     }
     if (pwForm.newPassword.length < 8) {
       toast.error('Kata sandi baru minimal 8 karakter');
       return;
     }
+    if (pwForm.newPassword !== pwForm.confirm) {
+      toast.error('Konfirmasi kata sandi baru tidak cocok');
+      return;
+    }
+    if (pwForm.newPassword === pwForm.oldPassword) {
+      toast.error('Kata sandi baru tidak boleh sama dengan kata sandi saat ini');
+      return;
+    }
     setSubmitting(true);
     try {
-      await api.post('/auth/change-password', {
+      const res = await api.post('/auth/change-password', {
         oldPassword: pwForm.oldPassword,
         newPassword: pwForm.newPassword,
+        confirmPassword: pwForm.confirm,
       });
-      toast.success('Kata sandi berhasil diperbarui');
+      toast.success(res.data?.message || 'Kata sandi berhasil diperbarui');
       setPwForm({ oldPassword: '', newPassword: '', confirm: '' });
       setChangingPw(false);
       await refreshUser();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Gagal mengubah kata sandi');
+      const rawMsg = err?.response?.data?.message;
+      const msg = Array.isArray(rawMsg)
+        ? rawMsg.join(', ')
+        : typeof rawMsg === 'string'
+        ? rawMsg
+        : err?.message || 'Gagal mengubah kata sandi';
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

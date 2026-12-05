@@ -680,6 +680,40 @@ export async function handleMockApi(url: string, method: string, data?: any, par
     };
   }
 
+  // ===== DEMO MODE FALLBACK =====
+  if (cleanUrl === '/demo/status' && method.toUpperCase() === 'GET') {
+    return {
+      data: {
+        allowedInEnvironment: true,
+        isActive: false,
+        hasPermission: false,
+        session: null,
+        myDemoRecords: { SUBUH: null, MALAM: null },
+        presets: { SUBUH: [], MALAM: [] },
+      },
+    };
+  }
+
+  if (cleanUrl === '/demo/monitoring' && method.toUpperCase() === 'GET') {
+    return {
+      data: {
+        isProduction: false,
+        activeSession: null,
+        stats: {
+          totalParticipants: 0,
+          totalAttempts: 0,
+          acceptedCount: 0,
+          rejectedCount: 0,
+          totalDemoPresensi: 0,
+        },
+        attempts: [],
+        demoPresensi: [],
+        sessionHistory: [],
+        auditLogs: [],
+      },
+    };
+  }
+
   // Fallback default
   return { data: [] };
 }

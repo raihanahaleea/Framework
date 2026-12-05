@@ -27,7 +27,6 @@ const fasilNav: NavItem[] = [
   { label: 'Data Penghuni', path: '/fasil/penghuni', icon: <Users size={18} /> },
   { label: 'Monitoring Presensi', path: '/fasil/presensi', icon: <ClipboardCheck size={18} /> },
   { label: 'Riwayat Presensi', path: '/fasil/riwayat-presensi', icon: <History size={18} /> },
-  { label: 'Simulasi Demo', path: '/fasil/demo-presensi', icon: <FlaskConical size={18} /> },
   { label: 'Persetujuan Izin', path: '/fasil/pengajuan-izin', icon: <FileText size={18} /> },
   { label: 'Profil Saya', path: '/fasil/profil', icon: <UserCircle size={18} /> },
 ];

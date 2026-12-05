@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAuth } from '../../hooks/useAuth';
 import { getRolePath } from '../../lib/auth';
 import './LoginPage.css';
@@ -96,6 +97,7 @@ export default function LoginPage() {
         msg = err.message;
       }
       setError(msg);
+      toast.error(msg);
     } finally {
       setIsLoading(false);
     }

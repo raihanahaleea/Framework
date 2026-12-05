@@ -287,71 +287,91 @@ export default function ResidentsPage() {
         <div className="res-modal-overlay" onClick={() => setShowModal(false)}>
           <div className="res-modal-card animate-fade-in" onClick={(e) => e.stopPropagation()}>
             <div className="res-modal-header">
-              <h3 className="res-modal-title">
-                {editUser ? 'Edit Data Penghuni' : 'Tambah Penghuni Asrama Baru'}
-              </h3>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700">
-                <X size={18} />
+              <div className="res-modal-title-wrap">
+                <div className="res-modal-icon">
+                  <Users size={19} />
+                </div>
+                <div>
+                  <h3 className="res-modal-title">
+                    {editUser ? 'Edit Data Penghuni' : 'Tambah Penghuni Asrama Baru'}
+                  </h3>
+                  <p className="res-modal-subtitle">
+                    {editUser
+                      ? 'Perbarui identitas dan penempatan kamar warga asrama.'
+                      : 'Lengkapi identitas warga dan pilih gedung serta kamar asrama.'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="res-modal-close"
+                aria-label="Tutup modal"
+              >
+                <X size={17} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap</label>
+            <form onSubmit={handleSubmit} className="res-modal-form">
+              <div className="res-modal-grid">
+                <div className="res-modal-field">
+                  <label className="res-modal-label">Nama Lengkap</label>
                   <input
                     type="text"
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:border-emerald-700"
+                    placeholder="Contoh: Ahmad Fauzi"
+                    className="res-modal-input"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">NIM</label>
+                <div className="res-modal-field">
+                  <label className="res-modal-label">NIM</label>
                   <input
                     type="text"
                     required
                     value={form.nim}
                     onChange={(e) => setForm({ ...form, nim: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:border-emerald-700 font-mono"
+                    placeholder="Contoh: 2311522040"
+                    className="res-modal-input is-mono"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Alamat Email Resmi</label>
+              <div className="res-modal-grid">
+                <div className="res-modal-field">
+                  <label className="res-modal-label">Alamat Email Resmi</label>
                   <input
                     type="email"
                     required
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:border-emerald-700"
+                    placeholder="nama@student.unand.ac.id"
+                    className="res-modal-input"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Asal Daerah</label>
+                <div className="res-modal-field">
+                  <label className="res-modal-label">Asal Daerah</label>
                   <input
                     type="text"
                     value={form.asal}
                     onChange={(e) => setForm({ ...form, asal: e.target.value })}
                     placeholder="Contoh: Bukittinggi"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:border-emerald-700"
+                    className="res-modal-input"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Gedung Asrama</label>
+              <div className="res-modal-grid">
+                <div className="res-modal-field">
+                  <label className="res-modal-label">Gedung Asrama</label>
                   <select
                     value={form.gedungId}
                     onChange={(e) => {
                       setForm({ ...form, gedungId: e.target.value, kamarId: '' });
                       if (e.target.value) loadRooms(e.target.value);
                     }}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:border-emerald-700"
+                    className="res-modal-select"
                   >
                     <option value="">Pilih Gedung...</option>
                     {buildings.map((b) => (
@@ -361,12 +381,12 @@ export default function ResidentsPage() {
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Kamar Asrama</label>
+                <div className="res-modal-field">
+                  <label className="res-modal-label">Kamar Asrama</label>
                   <select
                     value={form.kamarId}
                     onChange={(e) => setForm({ ...form, kamarId: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:border-emerald-700"
+                    className="res-modal-select"
                   >
                     <option value="">Pilih Kamar...</option>
                     {rooms.map((r) => (
@@ -378,18 +398,18 @@ export default function ResidentsPage() {
                 </div>
               </div>
 
-              <div className="flex gap-2.5 pt-3 border-t border-slate-100">
+              <div className="res-modal-footer">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="flex-1 py-2 border border-slate-300 text-slate-700 rounded-xl font-semibold text-xs hover:bg-slate-50 transition-colors"
+                  className="res-modal-btn-cancel"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 py-2 bg-emerald-800 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-xs transition-all disabled:opacity-50"
+                  className="res-modal-btn-save"
                 >
                   {submitting ? 'Menyimpan...' : 'Simpan Data'}
                 </button>
