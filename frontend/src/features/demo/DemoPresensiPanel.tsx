@@ -6,6 +6,7 @@ import {
 import api from '../../lib/api';
 import { useAuth } from '../../hooks/useAuth';
 import { toast } from 'sonner';
+import { extractSingleFaceDescriptor } from '../../lib/faceRecognition';
 import type { DemoStatusResponse, JenisPresensi } from '../../types';
 import '../attendance/PresensiPage.css';
 
@@ -26,6 +27,7 @@ export default function DemoPresensiPanel({ demoStatus, onRefreshStatus }: DemoP
   const [cameraError, setCameraError] = useState('');
   const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [faceDescriptor, setFaceDescriptor] = useState<number[] | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -58,11 +60,11 @@ export default function DemoPresensiPanel({ demoStatus, onRefreshStatus }: DemoP
         audio: false,
       });
       streamRef.current = stream;
+      setIsCameraActive(true);
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+        videoRef.current.play().catch(() => {});
       }
-      setIsCameraActive(true);
     } catch (err: any) {
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
         setCameraError('Izin kamera ditolak. Harap berikan izin kamera di browser Anda.');
@@ -90,7 +92,17 @@ export default function DemoPresensiPanel({ demoStatus, onRefreshStatus }: DemoP
     }
   }, [photoPreview, alreadyDone, isCameraActive, cameraError]);
 
-  const handleCapturePhoto = () => {
+  // Attach MediaStream once <video> mounts into the DOM
+  useEffect(() => {
+    if (isCameraActive && !photoPreview && videoRef.current && streamRef.current) {
+      if (videoRef.current.srcObject !== streamRef.current) {
+        videoRef.current.srcObject = streamRef.current;
+      }
+      videoRef.current.play().catch(() => {});
+    }
+  }, [isCameraActive, photoPreview]);
+
+  const handleCapturePhoto = async () => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
@@ -109,23 +121,30 @@ export default function DemoPresensiPanel({ demoStatus, onRefreshStatus }: DemoP
     ctx.drawImage(video, 0, 0, width, height);
     ctx.restore();
 
-    canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          setPhotoBlob(blob);
-          setPhotoPreview(canvas.toDataURL('image/jpeg', 0.85));
-          stopCamera();
-          toast.success('Foto selfie demo berhasil diambil!');
-        }
-      },
-      'image/jpeg',
-      0.85,
-    );
+    try {
+      const faceResult = await extractSingleFaceDescriptor(canvas);
+      setFaceDescriptor(faceResult.descriptor);
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            setPhotoBlob(blob);
+            setPhotoPreview(canvas.toDataURL('image/jpeg', 0.85));
+            stopCamera();
+            toast.success('Foto selfie demo & fitur wajah berhasil dipindai!');
+          }
+        },
+        'image/jpeg',
+        0.85,
+      );
+    } catch (err: any) {
+      toast.error(err?.message || 'Wajah tidak terdeteksi di kamera. Silakan ulangi.');
+    }
   };
 
   const handleRetake = () => {
     setPhotoBlob(null);
     setPhotoPreview(null);
+    setFaceDescriptor(null);
     startCamera();
   };
 
@@ -140,6 +159,9 @@ export default function DemoPresensiPanel({ demoStatus, onRefreshStatus }: DemoP
       const formData = new FormData();
       formData.append('foto_wajah', photoBlob, `demo_${selectedJenis.toLowerCase()}_${user?.nim || 'user'}_${Date.now()}.jpg`);
       formData.append('jenisPresensi', selectedJenis);
+      if (faceDescriptor) {
+        formData.append('faceDescriptor', JSON.stringify(faceDescriptor));
+      }
 
       const res = await api.post('/demo/check-in', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },

@@ -26,16 +26,28 @@ enum StatusPresensi {
   TERLAMBAT
 }
 
+enum StatusIzin {
+  MENUNGGU
+  DISETUJUI
+  DITOLAK
+}
+
 model User {
   id                 String     @id @default(uuid())
   nama               String
-  nim                String     @unique
-  asal               String
+  nim                String?    @unique
+  asal               String?
   nomor_kamar        String?
-  jekel              Jekel
+  jekel              Jekel?
   email              String     @unique
   password           String
   role               Role       @default(PENGHUNI)
+  isActive           Boolean    @default(true)
+  username           String?    @unique
+  no_hp              String?
+  user_code          String?    @unique
+  jabatan            String?
+  foto               String?
   face_registered    Boolean    @default(false)
   face_registered_at DateTime?
   createdAt          DateTime   @default(now())
@@ -50,28 +62,147 @@ model User {
   auditLogs            AuditLog[]
   faceTemplates        FaceTemplate[]
   faceVerificationLogs FaceVerificationLog[]
+  penempatan           PenempatanKamar[]
+  cakupanGedung        CakupanGedung[]
+  pengajuanIzin        PengajuanIzin[]
+  izinDiproses         PengajuanIzin[]        @relation("IzinDiprosesOleh")
 }
 
 model Gedung {
+  id              String   @id @default(uuid())
+  nama            String
+  kode            String?  @unique
+  kategori        String?  // 'PUTRA' | 'PUTRI'
+  latitude        Float?
+  longitude       Float?
+  radiusPresensi  Int      @default(150)
+  isActive        Boolean  @default(true)
+  id_user         String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  pengurus        User?           @relation(fields: [id_user], references: [id])
+  kamar           Kamar[]
+  lantai          Lantai[]
+  cakupan         CakupanGedung[]
+}
+
+model Lantai {
   id        String   @id @default(uuid())
-  nama      String
-  id_user   String?
+  gedung_id String
+  nomor     Int
+  nama      String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  pengurus  User?    @relation(fields: [id_user], references: [id])
+  gedung    Gedung   @relation(fields: [gedung_id], references: [id], onDelete: Cascade)
+  blok      Blok[]
   kamar     Kamar[]
+
+  @@unique([gedung_id, nomor])
+}
+
+model Blok {
+  id        String   @id @default(uuid())
+  lantai_id String
+  kode      String
+  nama      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lantai    Lantai   @relation(fields: [lantai_id], references: [id], onDelete: Cascade)
+  kamar     Kamar[]
+
+  @@unique([lantai_id, kode])
 }
 
 model Kamar {
-  no_kamar  String   @id
-  lantai    Int
+  no_kamar   String   @id
+  nama       String?
+  kapasitas  Int      @default(4)
+  isActive   Boolean  @default(true)
+  gedung_id  String
+  lantai_id  String
+  blok_id    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  gedung     Gedung   @relation(fields: [gedung_id], references: [id])
+  lantai     Lantai   @relation(fields: [lantai_id], references: [id])
+  blok       Blok?    @relation(fields: [blok_id], references: [id])
+  penghuni   User[]
+  penempatan PenempatanKamar[]
+
+  @@index([gedung_id])
+  @@index([lantai_id])
+}
+
+model PenempatanKamar {
+  id             String    @id @default(uuid())
+  user_id        String
+  kamar_no_kamar String
+  mulai_at       DateTime  @default(now())
+  selesai_at     DateTime?
+  is_active      Boolean   @default(true)
+  keterangan     String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user           User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  kamar          Kamar     @relation(fields: [kamar_no_kamar], references: [no_kamar])
+
+  @@index([user_id, is_active])
+  @@index([kamar_no_kamar])
+}
+
+model CakupanGedung {
+  id        String   @id @default(uuid())
+  user_id   String
   gedung_id String
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
-  gedung    Gedung   @relation(fields: [gedung_id], references: [id])
-  penghuni  User[]
+  user      User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  gedung    Gedung   @relation(fields: [gedung_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, gedung_id])
+  @@index([gedung_id])
+}
+
+model PengajuanIzin {
+  id               String      @id @default(uuid())
+  user_id          String
+  jenis_izin       String
+  tanggal_mulai    DateTime    @db.Date
+  tanggal_selesai  DateTime    @db.Date
+  alasan           String
+  keterangan       String?
+  status           StatusIzin  @default(MENUNGGU)
+  catatan_fasil    String?
+  diproses_oleh    String?
+  waktu_keputusan  DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  user             User        @relation(fields: [user_id], references: [id])
+  diprosesOleh     User?       @relation("IzinDiprosesOleh", fields: [diproses_oleh], references: [id], onDelete: SetNull)
+  lampiran         LampiranIzin[]
+
+  @@index([user_id, status])
+  @@index([status, createdAt])
+}
+
+model LampiranIzin {
+  id               String        @id @default(uuid())
+  pengajuan_izin_id String
+  nama_asli        String
+  nama_file        String
+  mime_type        String?
+  ukuran_file      Int?
+  createdAt        DateTime      @default(now())
+
+  pengajuanIzin    PengajuanIzin @relation(fields: [pengajuan_izin_id], references: [id], onDelete: Cascade)
+
+  @@index([pengajuan_izin_id])
 }
 
 model Presensi {

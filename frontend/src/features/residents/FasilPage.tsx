@@ -19,6 +19,8 @@ export default function FasilPage() {
     name: '',
     email: '',
     password: '',
+    noHp: '',
+    jabatan: 'Fasilitator Asrama',
     gedungIds: [] as string[],
   });
 
@@ -51,14 +53,21 @@ export default function FasilPage() {
 
   const openCreate = () => {
     setEditingFasil(null);
-    setForm({ name: '', email: '', password: '', gedungIds: [] });
+    setForm({ name: '', email: '', password: '', noHp: '', jabatan: 'Fasilitator Asrama', gedungIds: [] });
     setShowModal(true);
   };
 
   const openEdit = (f: User) => {
     setEditingFasil(f);
     const assignedIds = f.cakupanGedung?.map((cg) => cg.gedung.id) || [];
-    setForm({ name: f.name, email: f.email, password: '', gedungIds: assignedIds });
+    setForm({
+      name: f.name,
+      email: f.email,
+      password: '',
+      noHp: f.noHp || '',
+      jabatan: f.jabatan || 'Fasilitator Asrama',
+      gedungIds: assignedIds,
+    });
     setShowModal(true);
   };
 
@@ -94,6 +103,9 @@ export default function FasilPage() {
         name: form.name,
         email: form.email,
         role: 'FASIL',
+        gedungIds: form.gedungIds,
+        noHp: form.noHp || null,
+        jabatan: form.jabatan || null,
       };
       if (form.password) payload.password = form.password;
 
@@ -168,6 +180,7 @@ export default function FasilPage() {
                 <tr>
                   <th>Nama Fasilitator</th>
                   <th>Email Resmi</th>
+                  <th>No. HP</th>
                   <th>Cakupan Gedung</th>
                   <th>Status Akun</th>
                   <th style={{ textAlign: 'right' }}>Aksi</th>
@@ -188,6 +201,7 @@ export default function FasilPage() {
                       </div>
                     </td>
                     <td className="fasil-email-cell">{f.email}</td>
+                    <td className="text-[12px] text-slate-600 font-mono">{f.noHp || '-'}</td>
                     <td>
                       <div className="flex flex-wrap gap-1.5">
                         {f.cakupanGedung && f.cakupanGedung.length > 0 ? (
@@ -231,6 +245,30 @@ export default function FasilPage() {
             </table>
           </div>
         )}
+
+        {meta.totalPages > 1 && (
+          <div className="res-pagination">
+            <span>
+              Halaman <strong>{meta.page}</strong> dari <strong>{meta.totalPages}</strong> ({meta.total} fasilitator terdaftar)
+            </span>
+            <div className="res-page-btns">
+              <button
+                onClick={() => setMeta((m) => ({ ...m, page: m.page - 1 }))}
+                disabled={meta.page <= 1}
+                className="res-page-btn"
+              >
+                &larr; Sebelumnya
+              </button>
+              <button
+                onClick={() => setMeta((m) => ({ ...m, page: m.page + 1 }))}
+                disabled={meta.page >= meta.totalPages}
+                className="res-page-btn"
+              >
+                Selanjutnya &rarr;
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Modal Tambah / Edit */}
@@ -264,6 +302,28 @@ export default function FasilPage() {
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   className="fasil-form-input"
                 />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="fasil-form-label">Nomor HP</label>
+                  <input
+                    type="tel"
+                    placeholder="08xxxxxxxxxx"
+                    value={form.noHp}
+                    onChange={(e) => setForm({ ...form, noHp: e.target.value })}
+                    className="fasil-form-input"
+                  />
+                </div>
+                <div>
+                  <label className="fasil-form-label">Jabatan</label>
+                  <input
+                    type="text"
+                    value={form.jabatan}
+                    onChange={(e) => setForm({ ...form, jabatan: e.target.value })}
+                    className="fasil-form-input"
+                  />
+                </div>
               </div>
 
               <div>

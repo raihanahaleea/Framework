@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import {
   FileClock, CheckCircle2, Clock, XCircle,
-  FileText, Search, Eye, Calendar, X, AlertCircle, ShieldCheck
+  FileText, Search, Eye, Calendar, X, AlertCircle, ShieldCheck, Paperclip
 } from 'lucide-react';
 import api from '../../lib/api';
 import { formatDate, getStatusIzinLabel } from '../../lib/utils';
@@ -402,6 +402,42 @@ export default function RiwayatIzinPage() {
                     {selected.status === 'DISETUJUI' ? 'Catatan Persetujuan Fasilitator:' : 'Alasan Penolakan Fasilitator:'}
                   </div>
                   <p className="rizin-modal-box-text">{selected.catatanFasil}</p>
+                </div>
+              )}
+
+              {selected.lampiran && selected.lampiran.length > 0 && (
+                <div className="rizin-modal-field">
+                  <span className="rizin-modal-label">
+                    <Paperclip size={13} />
+                    Lampiran Berkas ({selected.lampiran.length})
+                  </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
+                    {selected.lampiran.map((l) => (
+                      <a
+                        key={l.id}
+                        href={l.url || `/uploads/izin/${l.namaFile}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          fontSize: 13,
+                          color: '#047857',
+                          textDecoration: 'none',
+                          fontWeight: 500,
+                        }}
+                      >
+                        <Paperclip size={13} />
+                        <span>{l.namaAsli}</span>
+                        {l.ukuranFile ? (
+                          <small style={{ color: '#9ca3af', fontWeight: 400 }}>
+                            ({(l.ukuranFile / 1024).toFixed(0)} KB)
+                          </small>
+                        ) : null}
+                      </a>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

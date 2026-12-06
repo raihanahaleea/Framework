@@ -16,7 +16,6 @@ import {
   AlertCircle,
   CheckSquare,
   Square,
-  Building2,
   Sparkles,
   X,
   Copy,
@@ -119,9 +118,11 @@ export default function LoginPage() {
         <div className="glass-left-panel">
           {/* Top Brand Identity */}
           <div className="glass-brand-top">
-            <div className="glass-brand-logo">
-              <Building2 size={22} strokeWidth={2.2} />
-            </div>
+            <img
+              src="/logo.jpg"
+              alt="Logo Presensi Asrama UNAND"
+              style={{ width: 42, height: 42, borderRadius: 12, flexShrink: 0 }}
+            />
             <div>
               <div className="glass-brand-title">SIPRESMA</div>
               <div className="glass-brand-sub">Universitas Andalas</div>

@@ -455,3 +455,44 @@
     justify-content: center;
   }
 }
+
+/* Pagination */
+.res-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.res-page-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.res-page-btn {
+  padding: 6px 14px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.res-page-btn:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #047857;
+  color: #047857;
+}
+
+.res-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

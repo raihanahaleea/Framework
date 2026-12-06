@@ -97,13 +97,13 @@ export class PresensiController {
 
   @Get()
   @Roles(Role.ADMIN, Role.PENGURUS)
-  async findAll(@Query() query: any) {
-    return this.presensiService.findAll(query);
+  async findAll(@Query() query: any, @Req() req: any) {
+    return this.presensiService.findAll(query, req.user);
   }
 
   @Get(':id')
   @Roles(Role.ADMIN, Role.PENGURUS, Role.PENGHUNI)
-  async findOne(@Param('id') id: string) {
-    return this.presensiService.findOne(id);
+  async findOne(@Param('id') id: string, @Req() req: any) {
+    return this.presensiService.findOne(id, req.user);
   }
 }

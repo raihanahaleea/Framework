@@ -73,98 +73,6 @@ export async function handleMockApi(url: string, method: string, data?: any, par
     return { data: { message: 'Password berhasil diperbarui' } };
   }
 
-  // ===== DASHBOARDS =====
-  if (cleanUrl === '/dashboard/resident' && method.toUpperCase() === 'GET') {
-    const todayStr = new Date().toISOString().split('T')[0];
-    const userPresensi = db.presensi.filter((p) => p.userId === currentUser.id);
-    const todaySubuh = userPresensi.find((p) => p.tanggalPresensi === todayStr && p.jenisPresensi === 'SUBUH') || null;
-    const todayMalam = userPresensi.find((p) => p.tanggalPresensi === todayStr && p.jenisPresensi === 'MALAM') || null;
-
-    const hadirCount = userPresensi.filter((p) => p.status === 'HADIR').length;
-    const izinCount = userPresensi.filter((p) => p.status === 'IZIN').length;
-    const alpaCount = userPresensi.filter((p) => p.status === 'ALPA').length;
-
-    const userLeaves = db.leaveRequests.filter((l) => l.userId === currentUser.id);
-
-    const payload: any = {
-      user: currentUser,
-      todayAttendance: {
-        subuh: todaySubuh,
-        malam: todayMalam,
-        tanggal: todayStr,
-        settings: db.settings,
-      },
-      monthSummary: {
-        hadir: hadirCount,
-        izin: izinCount,
-        alpa: alpaCount,
-        total: hadirCount + izinCount + alpaCount,
-      },
-      recentAttendance: userPresensi.slice(0, 5),
-      recentLeaveRequests: userLeaves.slice(0, 5),
-    };
-    return { data: payload };
-  }
-
-  if (cleanUrl === '/dashboard/facilitator' && method.toUpperCase() === 'GET') {
-    const totalPenghuni = db.users.filter((u) => u.role === 'PENGHUNI').length;
-    const todayStr = new Date().toISOString().split('T')[0];
-    const todayP = db.presensi.filter((p) => p.tanggalPresensi === todayStr);
-
-    const hadir = todayP.filter((p) => p.status === 'HADIR').length;
-    const izin = todayP.filter((p) => p.status === 'IZIN').length;
-    const alpa = Math.max(0, totalPenghuni - hadir - izin);
-    const pendingLeaveRequests = db.leaveRequests.filter((l) => l.status === 'MENUNGGU').length;
-
-    const payload: any = {
-      totalPenghuni,
-      todayAttendance: { hadir, izin, alpa },
-      pendingLeaveRequests,
-      recentAttendance: db.presensi.slice(0, 10),
-      attendanceTrend: [
-        { date: '21 Okt', hadir: 32, izin: 2, alpa: 1 },
-        { date: '22 Okt', hadir: 34, izin: 1, alpa: 0 },
-        { date: '23 Okt', hadir: 33, izin: 2, alpa: 0 },
-        { date: '24 Okt', hadir: 30, izin: 3, alpa: 2 },
-        { date: '25 Okt', hadir: 35, izin: 0, alpa: 0 },
-        { date: '26 Okt', hadir: 33, izin: 1, alpa: 1 },
-        { date: '27 Okt', hadir: hadir || 34, izin: izin || 1, alpa: alpa || 0 },
-      ],
-    };
-    return { data: payload };
-  }
-
-  if (cleanUrl === '/dashboard/admin' && method.toUpperCase() === 'GET') {
-    const totalPenghuni = db.users.filter((u) => u.role === 'PENGHUNI').length;
-    const totalFasil = db.users.filter((u) => u.role === 'FASIL').length;
-    const todayStr = new Date().toISOString().split('T')[0];
-    const todayP = db.presensi.filter((p) => p.tanggalPresensi === todayStr);
-    const hadir = todayP.filter((p) => p.status === 'HADIR').length;
-    const izin = todayP.filter((p) => p.status === 'IZIN').length;
-    const alpa = Math.max(0, totalPenghuni - hadir - izin);
-    const pendingLeaveRequests = db.leaveRequests.filter((l) => l.status === 'MENUNGGU').length;
-
-    const payload: any = {
-      totalPenghuni,
-      totalFasil,
-      totalGedung: db.buildings.length,
-      totalKamar: db.rooms.length,
-      todayAttendance: { hadir, izin, alpa },
-      pendingLeaveRequests,
-      attendanceTrend: [
-        { date: '21 Okt', hadir: 32, izin: 2, alpa: 1 },
-        { date: '22 Okt', hadir: 34, izin: 1, alpa: 0 },
-        { date: '23 Okt', hadir: 33, izin: 2, alpa: 0 },
-        { date: '24 Okt', hadir: 30, izin: 3, alpa: 2 },
-        { date: '25 Okt', hadir: 35, izin: 0, alpa: 0 },
-        { date: '26 Okt', hadir: 33, izin: 1, alpa: 1 },
-        { date: '27 Okt', hadir: hadir || 34, izin: izin || 1, alpa: alpa || 0 },
-      ],
-      recentActivity: db.auditLogs.slice(0, 6),
-    };
-    return { data: payload };
-  }
-
   // ===== ATTENDANCE =====
   if (cleanUrl === '/attendance/today' && method.toUpperCase() === 'GET') {
     const todayStr = new Date().toISOString().split('T')[0];
@@ -664,20 +572,6 @@ export async function handleMockApi(url: string, method: string, data?: any, par
       saveMockDb(db);
       return { data: db.settings[idx] };
     }
-  }
-
-  // ===== AUDIT LOGS =====
-  if (cleanUrl === '/audit-logs' && method.toUpperCase() === 'GET') {
-    const page = Number(params?.page || 1);
-    const limit = Number(params?.limit || 10);
-    const total = db.auditLogs.length;
-    const paginated = db.auditLogs.slice((page - 1) * limit, page * limit);
-    return {
-      data: {
-        data: paginated,
-        meta: { total, page, limit, totalPages: Math.ceil(total / limit) || 1 },
-      },
-    };
   }
 
   // ===== DEMO MODE FALLBACK =====

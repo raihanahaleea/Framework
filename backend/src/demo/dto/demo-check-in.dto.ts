@@ -8,4 +8,7 @@ export class DemoCheckInDto {
   @IsOptional()
   @IsString()
   keterangan?: string;
+
+  @IsOptional()
+  faceDescriptor?: string | number[];
 }

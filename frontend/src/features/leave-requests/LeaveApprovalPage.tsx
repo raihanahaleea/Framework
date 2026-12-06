@@ -1,33 +1,50 @@
 import { useEffect, useState } from 'react';
 import {
   FileText, CheckCircle, XCircle, Eye, Loader2,
-  ShieldCheck, X
+  ShieldCheck, X, Paperclip
 } from 'lucide-react';
 import api from '../../lib/api';
+import { useAuth } from '../../hooks/useAuth';
 import { formatDate, getStatusIzinLabel } from '../../lib/utils';
 import { toast } from 'sonner';
 import type { PengajuanIzin, PaginatedResponse } from '../../types';
 import './LeaveApprovalPage.css';
 
 export default function LeaveApprovalPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
   const [data, setData] = useState<PengajuanIzin[]>([]);
   const [meta, setMeta] = useState({ total: 0, page: 1, limit: 10, totalPages: 0 });
   const [loading, setLoading] = useState(true);
   const [statusTab, setStatusTab] = useState<'ALL' | 'MENUNGGU' | 'DISETUJUI' | 'DITOLAK'>('MENUNGGU');
+  const [gedungFilter, setGedungFilter] = useState('');
+  const [gedungList, setGedungList] = useState<{ id: string; nama: string; kode?: string | null }[]>([]);
   const [selected, setSelected] = useState<PengajuanIzin | null>(null);
   const [actionModal, setActionModal] = useState<{ item: PengajuanIzin; action: 'DISETUJUI' | 'DITOLAK' } | null>(null);
   const [catatan, setCatatan] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Admin dapat memfilter pengajuan per asrama (gedung)
+  useEffect(() => {
+    if (!isAdmin) return;
+    api.get<{ id: string; nama: string; kode?: string | null }[]>('/buildings')
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : (res.data as any)?.data || [];
+        setGedungList(list);
+      })
+      .catch(() => setGedungList([]));
+  }, [isAdmin]);
+
   useEffect(() => {
     loadLeaves();
-  }, [meta.page, statusTab]);
+  }, [meta.page, statusTab, gedungFilter]);
 
   const loadLeaves = async () => {
     setLoading(true);
     try {
       const params: any = { page: meta.page, limit: meta.limit };
       if (statusTab !== 'ALL') params.status = statusTab;
+      if (isAdmin && gedungFilter) params.gedungId = gedungFilter;
 
       const res = await api.get<PaginatedResponse<PengajuanIzin>>('/leave-requests', { params });
       setData(res.data.data);
@@ -89,7 +106,7 @@ export default function LeaveApprovalPage() {
       </div>
 
       {/* ===== Tabs Bar ===== */}
-      <div className="lapp-tabs-bar">
+      <div className="lapp-tabs-bar" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -105,6 +122,24 @@ export default function LeaveApprovalPage() {
             )}
           </button>
         ))}
+
+        {isAdmin && gedungList.length > 0 && (
+          <select
+            value={gedungFilter}
+            onChange={(e) => {
+              setGedungFilter(e.target.value);
+              setMeta((m) => ({ ...m, page: 1 }));
+            }}
+            className="mon-select"
+            style={{ marginLeft: 'auto' }}
+            title="Filter berdasarkan asrama"
+          >
+            <option value="">Semua Asrama</option>
+            {gedungList.map((g) => (
+              <option key={g.id} value={g.id}>{g.nama}</option>
+            ))}
+          </select>
+        )}
       </div>
 
       {/* ===== List Cards ===== */}
@@ -171,7 +206,7 @@ export default function LeaveApprovalPage() {
                     <span>Lihat Rincian</span>
                   </button>
 
-                  {item.status === 'MENUNGGU' && (
+                  {item.status === 'MENUNGGU' && !isAdmin && (
                     <>
                       <button
                         onClick={() => {
@@ -358,6 +393,34 @@ export default function LeaveApprovalPage() {
                   >
                     {selected.catatanFasil}
                   </p>
+                </div>
+              )}
+
+              {selected.lampiran && selected.lampiran.length > 0 && (
+                <div className="lapp-detail-section">
+                  <span className="lapp-detail-section-label">
+                    <Paperclip size={12} style={{ marginRight: 4, verticalAlign: -1 }} />
+                    Lampiran Berkas ({selected.lampiran.length})
+                  </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {selected.lampiran.map((l) => (
+                      <a
+                        key={l.id}
+                        href={l.url || `/uploads/izin/${l.namaFile}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="lapp-lampiran-link"
+                      >
+                        <Paperclip size={13} />
+                        <span>{l.namaAsli}</span>
+                        {l.ukuranFile ? (
+                          <small style={{ color: '#9ca3af' }}>
+                            ({(l.ukuranFile / 1024).toFixed(0)} KB)
+                          </small>
+                        ) : null}
+                      </a>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

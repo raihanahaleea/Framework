@@ -3,7 +3,7 @@ import { useAuth } from '../../hooks/useAuth';
 import {
   LayoutDashboard, ClipboardCheck, History, FileText, FileClock,
   UserCircle, LogOut, Users, DoorOpen, Settings,
-  ScrollText, Menu, X, ChevronLeft, FlaskConical
+  Menu, X, ChevronLeft, FlaskConical
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -40,7 +40,6 @@ const adminNav: NavItem[] = [
   { label: 'Persetujuan Izin', path: '/admin/pengajuan-izin', icon: <FileText size={18} /> },
   { label: 'Demo Mode', path: '/admin/demo-mode', icon: <FlaskConical size={18} /> },
   { label: 'Pengaturan Sistem', path: '/admin/pengaturan', icon: <Settings size={18} /> },
-  { label: 'Audit Trail & Log', path: '/admin/audit-log', icon: <ScrollText size={18} /> },
   { label: 'Profil Saya', path: '/admin/profil', icon: <UserCircle size={18} /> },
 ];
 
@@ -65,7 +64,11 @@ export default function Sidebar() {
       {/* Brand Header */}
       <div className="sidebar-brand">
         <div className="sidebar-brand-inner">
-          <div className="sidebar-logo">UA</div>
+          <img
+            src="/logo.jpg"
+            alt="Logo Presensi Asrama UNAND"
+            style={{ width: 34, height: 34, borderRadius: 8, flexShrink: 0 }}
+          />
           {!collapsed && (
             <div className="sidebar-brand-text">
               <div className="sidebar-brand-title">Presensi Asrama</div>
@@ -79,8 +82,12 @@ export default function Sidebar() {
       {!collapsed && (
         <div className="sidebar-user-card">
           <div className="sidebar-user-inner">
-            <div className="sidebar-user-avatar">
-              {user?.name?.charAt(0).toUpperCase() || 'U'}
+            <div className="sidebar-user-avatar" style={{ overflow: 'hidden' }}>
+              {user?.foto ? (
+                <img src={user.foto} alt="Foto profil" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                user?.name?.charAt(0).toUpperCase() || 'U'
+              )}
             </div>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div className="sidebar-user-name">{user?.name}</div>

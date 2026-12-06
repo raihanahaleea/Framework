@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Users, DoorOpen, ClipboardCheck, FileText,
-  TrendingUp, Activity, ShieldCheck,
-  Clock, ArrowUpRight, SlidersHorizontal
+  TrendingUp, ShieldCheck,
+  Clock, SlidersHorizontal
 } from 'lucide-react';
 import api from '../../lib/api';
-import { formatDateTime } from '../../lib/utils';
+
 import type { DashboardAdmin } from '../../types';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -17,6 +17,7 @@ import './AdminDashboard.css';
 export default function AdminDashboard() {
   const [data, setData] = useState<DashboardAdmin | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     loadDashboard();
@@ -24,10 +25,12 @@ export default function AdminDashboard() {
 
   const loadDashboard = async () => {
     try {
+      setError(null);
       const res = await api.get('/dashboard/admin');
       setData(res.data);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load dashboard:', err);
+      setError(err?.response?.data?.message || err?.message || 'Gagal memuat data dashboard');
     } finally {
       setLoading(false);
     }
@@ -41,6 +44,20 @@ export default function AdminDashboard() {
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div key={i} className="h-28 bg-white border border-slate-200 rounded-xl" />
           ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <div className="admin-dashboard">
+        <div className="admin-card" style={{ padding: '32px', textAlign: 'center' }}>
+          <p style={{ color: '#b91c1c', fontWeight: 600, marginBottom: 8 }}>Gagal memuat dashboard</p>
+          <p style={{ color: '#64748b', fontSize: 13, marginBottom: 16 }}>{error}</p>
+          <button onClick={loadDashboard} className="btn-primary" style={{ padding: '8px 20px' }}>
+            Coba Lagi
+          </button>
         </div>
       </div>
     );
@@ -282,54 +299,6 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* ===== Recent Activity Log (Audit Trail) ===== */}
-      <div className="admin-card">
-        <div className="admin-card-header">
-          <div>
-            <h2 className="admin-card-title">
-              <Activity size={17} className="text-emerald-700" />
-              Aktivitas Terakhir Sistem
-            </h2>
-            <p className="admin-card-subtitle">
-              Pencatatan riwayat audit perubahan data dan autentikasi otomatis
-            </p>
-          </div>
-          <Link
-            to="/admin/audit-log"
-            className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
-          >
-            <span>Buka Semua Log</span>
-            <ArrowUpRight size={13} />
-          </Link>
-        </div>
-
-        {data?.recentActivity && data.recentActivity.length > 0 ? (
-          <div className="activity-list">
-            {data.recentActivity.map((log) => {
-              const actorInit = log.actor?.name ? log.actor.name.charAt(0).toUpperCase() : 'S';
-              return (
-                <div key={log.id} className="activity-item">
-                  <div className="activity-avatar">{actorInit}</div>
-                  <div className="activity-details">
-                    <p className="activity-text">
-                      <span className="activity-actor">{log.actor?.name || 'Sistem'}</span>{' '}
-                      <span>melakukan tindakan</span>{' '}
-                      <span className="activity-action-chip">{log.action}</span>{' '}
-                      <span className="activity-entity">pada entitas {log.entityType}</span>
-                    </p>
-                    <div className="activity-time">{formatDateTime(log.createdAt)} WIB</div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="admin-empty-state">
-            <Activity size={32} className="admin-empty-icon" />
-            <p className="admin-empty-text">Belum ada catatan aktivitas terbaru sistem</p>
-          </div>
-        )}
-      </div>
     </div>
   );
 }

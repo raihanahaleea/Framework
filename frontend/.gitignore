@@ -10,3 +10,5 @@ dist/
 
 # Uploads
 uploads/
+backend/uploads/
+backend/tsconfig.tsbuildinfo

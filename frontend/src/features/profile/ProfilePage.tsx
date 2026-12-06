@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import {
   UserCircle, Save, Loader2, Lock, ShieldCheck, Mail,
   Hash, MapPin, Building2, DoorOpen, KeyRound, Eye, EyeOff,
-  PhoneCall, Shield
+  PhoneCall, Shield, UserCheck, CheckCircle2, Pencil
 } from 'lucide-react';
-import { getRoleLabel, getJenisKelaminLabel } from '../../lib/utils';
+import { getRoleLabel, getJenisKelaminLabel, formatDateTime } from '../../lib/utils';
 import api from '../../lib/api';
 import { toast } from 'sonner';
+import FaceEnrollmentCard from '../face/FaceEnrollmentCard';
 import './ProfilePage.css';
 
 export default function ProfilePage() {
@@ -18,6 +19,36 @@ export default function ProfilePage() {
   const [showNewPw, setShowNewPw] = useState(false);
   const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  const [faceRegistered, setFaceRegistered] = useState(false);
+  const [faceRegisteredAt, setFaceRegisteredAt] = useState<string | null>(null);
+  const [faceLoading, setFaceLoading] = useState(true);
+
+  const [uploadingFoto, setUploadingFoto] = useState(false);
+  const [editingNoHp, setEditingNoHp] = useState(false);
+  const [noHpInput, setNoHpInput] = useState('');
+  const [savingNoHp, setSavingNoHp] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const loadFaceStatus = useCallback(async () => {
+    if (user?.role !== 'PENGHUNI') {
+      setFaceLoading(false);
+      return;
+    }
+    try {
+      const res = await api.get('/face/status');
+      setFaceRegistered(Boolean(res.data?.faceRegistered));
+      setFaceRegisteredAt(res.data?.faceRegisteredAt || null);
+    } catch {
+      setFaceRegistered(false);
+    } finally {
+      setFaceLoading(false);
+    }
+  }, [user?.role]);
+
+  useEffect(() => {
+    loadFaceStatus();
+  }, [loadFaceStatus]);
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,11 +84,56 @@ export default function ProfilePage() {
       const msg = Array.isArray(rawMsg)
         ? rawMsg.join(', ')
         : typeof rawMsg === 'string'
-        ? rawMsg
-        : err?.message || 'Gagal mengubah kata sandi';
+          ? rawMsg
+          : err?.message || 'Gagal mengubah kata sandi';
       toast.error(msg);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.match(/image\/(jpeg|png|webp|jpg)/)) {
+      toast.error('Foto profil hanya boleh berupa gambar (JPEG/PNG/WEBP)');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Ukuran foto melebihi 5MB');
+      return;
+    }
+    setUploadingFoto(true);
+    try {
+      const fd = new FormData();
+      fd.append('foto', file);
+      await api.post('/users/me/foto', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      toast.success('Foto profil berhasil diperbarui');
+      await refreshUser();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Gagal mengunggah foto profil');
+    } finally {
+      setUploadingFoto(false);
+    }
+  };
+
+  const handleSaveNoHp = async () => {
+    const v = noHpInput.trim();
+    if (v && !/^[0-9+\-\s()]{8,20}$/.test(v)) {
+      toast.error('Format nomor HP tidak valid');
+      return;
+    }
+    setSavingNoHp(true);
+    try {
+      await api.patch('/users/me', { noHp: v });
+      toast.success('Nomor HP berhasil diperbarui');
+      setEditingNoHp(false);
+      await refreshUser();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Gagal memperbarui nomor HP');
+    } finally {
+      setSavingNoHp(false);
     }
   };
 
@@ -115,9 +191,35 @@ export default function ProfilePage() {
 
             {/* Avatar & Identitas Singkat */}
             <div className="id-card-avatar-wrapper">
-              <div className="id-card-avatar">
-                {userInitial}
+              <div className="id-card-avatar" style={{ position: 'relative' }}>
+                {user?.foto ? (
+                  <img src={user.foto} alt="Foto profil" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%', display: 'block' }} />
+                ) : (
+                  userInitial
+                )}
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadingFoto}
+                  title="Ubah foto profil"
+                  style={{
+                    position: 'absolute', bottom: 0, right: 0,
+                    width: 24, height: 24,
+                    background: 'transparent', color: '#047857',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    cursor: 'pointer', padding: 0, border: 'none',
+                  }}
+                >
+                  {uploadingFoto ? <Loader2 size={13} className="animate-spin" /> : <Pencil size={14} />}
+                </button>
               </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleFotoChange}
+                style={{ display: 'none' }}
+              />
             </div>
 
             <div className="id-card-body">
@@ -184,7 +286,7 @@ export default function ProfilePage() {
                   <div className="barcode-line" style={{ width: 4 }} />
                 </div>
                 <span className="id-card-barcode-num">
-                  ID: UNAND-ASR-{user?.nim || user?.id?.slice(0, 8) || '2026'}
+                  ID: {user?.userCode || `UNAND-ASR-${user?.nim || user?.id?.slice(0, 8) || '2026'}`}
                 </span>
               </div>
             </div>
@@ -283,6 +385,68 @@ export default function ProfilePage() {
                     </span>
                   </div>
                 </div>
+
+                <div className="profile-info-cell">
+                  <div className="profile-cell-icon">
+                    <Hash size={18} />
+                  </div>
+                  <div className="profile-cell-content">
+                    <span className="profile-cell-label">ID Pengguna</span>
+                    <span className="profile-cell-value font-mono">{user?.userCode || '-'}</span>
+                  </div>
+                </div>
+
+                <div className="profile-info-cell">
+                  <div className="profile-cell-icon">
+                    <PhoneCall size={18} />
+                  </div>
+                  <div className="profile-cell-content">
+                    <span className="profile-cell-label">Nomor HP</span>
+                    {editingNoHp ? (
+                      <span className="profile-cell-value" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <input
+                          type="tel"
+                          value={noHpInput}
+                          onChange={(e) => setNoHpInput(e.target.value)}
+                          placeholder="0812xxxxxxx"
+                          className="form-field-input"
+                          style={{ padding: '4px 8px', fontSize: 13, width: 160 }}
+                        />
+                        <button type="button" onClick={handleSaveNoHp} disabled={savingNoHp} className="btn-toggle-pw" style={{ padding: '4px 10px' }}>
+                          {savingNoHp ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
+                          <span>Simpan</span>
+                        </button>
+                        <button type="button" onClick={() => setEditingNoHp(false)} className="btn-toggle-pw" style={{ padding: '4px 10px' }}>
+                          <span>Batal</span>
+                        </button>
+                      </span>
+                    ) : (
+                      <span className="profile-cell-value font-mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        {user?.noHp || '-'}
+                        <button
+                          type="button"
+                          onClick={() => { setNoHpInput(user?.noHp || ''); setEditingNoHp(true); }}
+                          title="Edit nomor HP"
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#047857', padding: 2, display: 'inline-flex' }}
+                        >
+                          <Pencil size={13} />
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {user?.jabatan && (
+                  <div className="profile-info-cell">
+                    <div className="profile-cell-icon">
+                      <ShieldCheck size={18} />
+                    </div>
+                    <div className="profile-cell-content">
+                      <span className="profile-cell-label">Jabatan</span>
+                      <span className="profile-cell-value">{user.jabatan}</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -325,7 +489,54 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* Card 3: Keamanan Akun & Perbarui Kata Sandi */}
+          {/* Card 3: Pendaftaran Wajah Biometrik (Khusus Penghuni) */}
+          {user?.role === 'PENGHUNI' && (
+            <div className="profile-section-card">
+              <div className="profile-section-header">
+                <h3 className="profile-section-title">
+                  <UserCheck size={17} className="text-emerald-700" />
+                  Pendaftaran Wajah (Anti-Titip-Absen)
+                </h3>
+                <span className="text-xs text-slate-400 font-medium">
+                  {faceRegistered ? 'Terverifikasi' : 'Wajib Diisi'}
+                </span>
+              </div>
+
+              <div className="profile-section-body">
+                {faceLoading ? (
+                  <div className="flex items-center gap-2 text-xs text-slate-500 py-4">
+                    <Loader2 size={16} className="animate-spin text-emerald-700" />
+                    <span>Memeriksa status pendaftaran wajah...</span>
+                  </div>
+                ) : faceRegistered ? (
+                  <div className="flex items-start gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <CheckCircle2 size={20} className="text-emerald-700 shrink-0 mt-0.5" />
+                    <div className="text-xs text-emerald-900">
+                      <p className="font-bold">Wajah Anda Sudah Terdaftar</p>
+                      <p className="mt-1 text-emerald-800/90">
+                        Terdaftar pada:{' '}
+                        <span className="font-mono font-semibold">
+                          {faceRegisteredAt ? `${formatDateTime(faceRegisteredAt)} WIB` : '-'}
+                        </span>
+                      </p>
+                      <p className="mt-1 text-[11px] text-emerald-700">
+                        Data wajah dikunci pada akun ini untuk mencegah titip absen. Apabila perlu reset wajah, silakan hubungi Administrator.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Daftarkan wajah Anda <strong>satu kali</strong> melalui kamera sebelum melakukan presensi agar sistem dapat memverifikasi keaslian kehadiran Anda.
+                    </p>
+                    <FaceEnrollmentCard embedded onEnrolled={loadFaceStatus} />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Card 4: Keamanan Akun & Perbarui Kata Sandi */}
           <div className="profile-section-card">
             <div className="profile-section-header">
               <h3 className="profile-section-title">
