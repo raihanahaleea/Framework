@@ -5,10 +5,16 @@ import {
 } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
+import { useAuth } from '../../hooks/useAuth';
 import type { User, PaginatedResponse, Gedung, Kamar } from '../../types';
 import './ResidentsPage.css';
 
 export default function ResidentsPage() {
+  const { user: currentUser } = useAuth();
+  // FASIL boleh menambah penghuni (hanya ke gedung binaannya — dibatasi backend),
+  // tetapi tidak boleh mengubah atau menonaktifkan akun siapa pun.
+  const isAdmin = currentUser?.role === 'ADMIN';
+  const canCreate = isAdmin || currentUser?.role === 'FASIL';
   const [data, setData] = useState<User[]>([]);
   const [meta, setMeta] = useState({ total: 0, page: 1, limit: 10, totalPages: 0 });
   const [loading, setLoading] = useState(true);
@@ -145,13 +151,15 @@ export default function ResidentsPage() {
           </p>
         </div>
         <div className="res-banner-right">
-          <button
-            onClick={openCreate}
-            className="btn-tambah-penghuni"
-          >
-            <Plus size={16} />
-            <span>Tambah Penghuni</span>
-          </button>
+          {canCreate && (
+            <button
+              onClick={openCreate}
+              className="btn-tambah-penghuni"
+            >
+              <Plus size={16} />
+              <span>Tambah Penghuni</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -194,7 +202,7 @@ export default function ResidentsPage() {
                   <th>Gedung &amp; Kamar</th>
                   <th>Asal Daerah</th>
                   <th>Status Akun</th>
-                  <th style={{ textAlign: 'right' }}>Aksi</th>
+                  {isAdmin && <th style={{ textAlign: 'right' }}>Aksi</th>}
                 </tr>
               </thead>
               <tbody>
@@ -231,6 +239,7 @@ export default function ResidentsPage() {
                           {u.isActive ? 'Aktif' : 'Nonaktif'}
                         </span>
                       </td>
+                      {isAdmin && (
                       <td style={{ textAlign: 'right' }}>
                         <div className="inline-flex items-center gap-1.5">
                           <button
@@ -249,6 +258,7 @@ export default function ResidentsPage() {
                           </button>
                         </div>
                       </td>
+                      )}
                     </tr>
                   );
                 })}

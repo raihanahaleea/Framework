@@ -33,10 +33,12 @@ export class UsersController {
     }, req?.user);
   }
 
+  // ADMIN boleh membuat semua role. PENGURUS (fasil) hanya boleh menambah
+  // akun PENGHUNI yang ditempatkan di gedung penugasannya (dicek di service).
   @Post()
   @Roles(Role.ADMIN, Role.PENGURUS)
-  adminCreate(@Body() payload: AdminUserPayload) {
-    return this.usersService.adminCreate(payload);
+  adminCreate(@Req() req: any, @Body() payload: AdminUserPayload) {
+    return this.usersService.adminCreate(payload, req.user);
   }
 
   /** Daftar fasilitator per gedung — untuk halaman penghuni & admin. */
@@ -88,14 +90,16 @@ export class UsersController {
     return this.usersService.findOneScoped(id, req.user);
   }
 
+  // Hanya ADMIN yang boleh mengubah data akun (termasuk role & penempatan).
   @Patch(':id')
-  @Roles(Role.ADMIN, Role.PENGURUS)
+  @Roles(Role.ADMIN)
   adminUpdate(@Param('id') id: string, @Body() payload: AdminUserPayload) {
     return this.usersService.adminUpdate(id, payload);
   }
 
+  // Hanya ADMIN yang boleh mengaktifkan/menonaktifkan akun.
   @Patch(':id/status')
-  @Roles(Role.ADMIN, Role.PENGURUS)
+  @Roles(Role.ADMIN)
   setStatus(@Param('id') id: string, @Body() body: { isActive: boolean }) {
     return this.usersService.setStatus(id, Boolean(body?.isActive));
   }

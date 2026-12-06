@@ -14,6 +14,7 @@ import { FaceModule } from './face/face.module';
 import { LantaiModule } from './lantai/lantai.module';
 import { BlokModule } from './blok/blok.module';
 import { IzinModule } from './izin/izin.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { IzinModule } from './izin/izin.module';
     LantaiModule,
     BlokModule,
     IzinModule,
+    DashboardModule,
   ],
 })
 export class AppModule {}

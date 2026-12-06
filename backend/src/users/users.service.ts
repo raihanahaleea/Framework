@@ -283,13 +283,37 @@ export class UsersService {
     };
   }
 
-  async adminCreate(payload: AdminUserPayload) {
+  async adminCreate(payload: AdminUserPayload, requester?: { id: string; role: string }) {
     const role = this.mapRole(payload.role) ?? 'PENGHUNI';
     const nama = (payload.name ?? payload.nama ?? '').trim();
     if (!nama) throw new BadRequestException('Nama wajib diisi');
     if (!payload.email?.trim()) throw new BadRequestException('Email wajib diisi');
     if (role !== 'ADMIN' && !payload.password) {
       throw new BadRequestException('Password wajib diisi untuk akun baru');
+    }
+
+    // FASIL (PENGURUS): hanya boleh menambah akun PENGHUNI,
+    // dan penempatan kamarnya harus berada di gedung penugasannya.
+    if (requester?.role === 'PENGURUS') {
+      if (role !== 'PENGHUNI') {
+        throw new ForbiddenException('Fasilitator hanya dapat menambahkan akun penghuni');
+      }
+      const kamarId = payload.kamarId ?? payload.nomor_kamar ?? payload.nomorKamar ?? null;
+      if (kamarId) {
+        const kamar = await this.prisma.kamar.findUnique({
+          where: { no_kamar: String(kamarId) },
+          select: { gedung_id: true },
+        });
+        if (!kamar) throw new BadRequestException('Kamar tidak ditemukan');
+        const cakupan = await this.prisma.cakupanGedung.findMany({
+          where: { user_id: requester.id },
+          select: { gedung_id: true },
+        });
+        const ids = cakupan.map((c) => c.gedung_id);
+        if (!ids.includes(kamar.gedung_id)) {
+          throw new ForbiddenException('Kamar berada di luar gedung penugasan Anda');
+        }
+      }
     }
 
     const jekelInput = payload.jenisKelamin ?? payload.jekel;

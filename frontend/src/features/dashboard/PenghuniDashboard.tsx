@@ -14,6 +14,7 @@ export default function PenghuniDashboard() {
   const { user } = useAuth();
   const [data, setData] = useState<DashboardPenghuni | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [fasilList, setFasilList] = useState<any[]>([]);
 
   useEffect(() => {
@@ -34,10 +35,12 @@ export default function PenghuniDashboard() {
 
   const loadDashboard = async () => {
     try {
+      setError(null);
       const res = await api.get('/dashboard/resident');
       setData(res.data);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load dashboard:', err);
+      setError(err?.response?.data?.message || err?.message || 'Gagal memuat data dashboard');
     } finally {
       setLoading(false);
     }
@@ -51,6 +54,20 @@ export default function PenghuniDashboard() {
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="skel" style={{ height: 90, borderRadius: 12 }} />
           ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <div className="penghuni-dash">
+        <div className="card" style={{ padding: '32px', textAlign: 'center' }}>
+          <p style={{ color: '#b91c1c', fontWeight: 600, marginBottom: 8 }}>Gagal memuat dashboard</p>
+          <p style={{ color: '#64748b', fontSize: 13, marginBottom: 16 }}>{error}</p>
+          <button onClick={loadDashboard} className="btn-primary" style={{ padding: '8px 20px' }}>
+            Coba Lagi
+          </button>
         </div>
       </div>
     );

@@ -50,4 +50,3 @@ ALTER TABLE "PengajuanIzin" ADD CONSTRAINT "PengajuanIzin_diproses_oleh_fkey" FO
 
 -- AddForeignKey
 ALTER TABLE "LampiranIzin" ADD CONSTRAINT "LampiranIzin_pengajuan_izin_id_fkey" FOREIGN KEY ("pengajuan_izin_id") REFERENCES "PengajuanIzin"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-

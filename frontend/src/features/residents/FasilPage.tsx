@@ -245,6 +245,30 @@ export default function FasilPage() {
             </table>
           </div>
         )}
+
+        {meta.totalPages > 1 && (
+          <div className="res-pagination">
+            <span>
+              Halaman <strong>{meta.page}</strong> dari <strong>{meta.totalPages}</strong> ({meta.total} fasilitator terdaftar)
+            </span>
+            <div className="res-page-btns">
+              <button
+                onClick={() => setMeta((m) => ({ ...m, page: m.page - 1 }))}
+                disabled={meta.page <= 1}
+                className="res-page-btn"
+              >
+                &larr; Sebelumnya
+              </button>
+              <button
+                onClick={() => setMeta((m) => ({ ...m, page: m.page + 1 }))}
+                disabled={meta.page >= meta.totalPages}
+                className="res-page-btn"
+              >
+                Selanjutnya &rarr;
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Modal Tambah / Edit */}

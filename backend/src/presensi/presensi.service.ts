@@ -254,9 +254,10 @@ export class PresensiService {
     }
 
     // 8. Pencegahan Presensi Ganda pada Sesi yang Sama di Hari yang Sama (WIB)
+    // Filter berdasarkan kolom `tanggal` (tanggal WIB yang tersimpan), bukan `waktu`,
+    // karena sesi Subuh (04:30-07:00 WIB) jatuh pada hari UTC sebelumnya.
     const wibDate = this.getWIBDate(now);
     const todayStart = new Date(Date.UTC(wibDate.getFullYear(), wibDate.getMonth(), wibDate.getDate(), 0, 0, 0));
-    const todayEnd = new Date(Date.UTC(wibDate.getFullYear(), wibDate.getMonth(), wibDate.getDate(), 23, 59, 59, 999));
 
     if (status === StatusPresensi.HADIR) {
       const existing = await this.prisma.presensi.findFirst({
@@ -264,7 +265,7 @@ export class PresensiService {
           user_id: userId,
           status: StatusPresensi.HADIR,
           is_demo: false,
-          waktu: { gte: todayStart, lte: todayEnd },
+          tanggal: todayStart,
           keterangan: { contains: `[${jenis}]` },
         },
       });
@@ -327,14 +328,15 @@ export class PresensiService {
     const activeSession = this.getActiveSession(now);
 
     const wibDate = this.getWIBDate(now);
+    // Filter berdasarkan kolom `tanggal` (tanggal WIB), bukan rentang `waktu` UTC,
+    // agar presensi Subuh yang terjadi sebelum pukul 07:00 WIB tetap terbaca.
     const todayStart = new Date(Date.UTC(wibDate.getFullYear(), wibDate.getMonth(), wibDate.getDate(), 0, 0, 0));
-    const todayEnd = new Date(Date.UTC(wibDate.getFullYear(), wibDate.getMonth(), wibDate.getDate(), 23, 59, 59, 999));
 
     const records = await this.prisma.presensi.findMany({
       where: {
         user_id: userId,
         is_demo: false,
-        waktu: { gte: todayStart, lte: todayEnd },
+        tanggal: todayStart,
       },
       orderBy: { waktu: 'desc' },
     });
